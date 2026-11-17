@@ -1,0 +1,22 @@
+# Installed Node dependencies
+node_modules/
+
+# Generated checkpoints, transcripts, logs, and reports
+/artifacts/
+*.log
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Local Go build outputs
+/bin/
+/agentbox-server
+/sandbox-demo
+/checkpoint-demo
+*.test

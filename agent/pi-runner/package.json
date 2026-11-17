@@ -1,0 +1,35 @@
+{
+  "name": "pi-runner",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "tsx --test src/*.test.ts",
+    "test:shutdown": "tsx --test src/runner-*shutdown.test.ts src/experiment-shutdown.test.ts src/wait-for-runner.test.ts src/c-candidate-verifier.test.ts src/gemini-experiment.test.ts",
+    "check": "tsc --noEmit",
+    "smoke": "tsx src/smoke.ts",
+    "agent:smoke": "tsx src/agent-smoke.ts",
+    "cancel:smoke": "tsx src/cancel-smoke.ts",
+    "checkpoint:smoke": "tsx src/checkpoint-smoke.ts",
+    "session:smoke": "tsx src/session-smoke.ts",
+    "paired:smoke": "tsx src/paired-checkpoint-smoke.ts",
+    "verify:continuation": "tsx src/verify-continuation.ts",
+    "branch:smoke": "tsx src/branch-smoke.ts",
+    "candidate:demo": "tsx src/candidate-demo.ts",
+    "c-candidate:demo": "tsx src/c-candidate-demo.ts",
+    "gemini-candidate:demo": "tsx src/gemini-candidate-demo.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "@types/node": "26.6.5",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "@earendil-works/pi-coding-agent": "1.3.0",
+    "typebox": "1.3.27"
+  }
+}

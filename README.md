@@ -1,0 +1,461 @@
+# AgentBox
+
+AgentBox is a learning project for running AI agent commands inside
+Docker containers through a Go HTTP API.
+
+A TypeScript runner connects Gemini through Pi and exposes an
+`agentbox_exec` tool. A Python demo asks the agent to repair broken C
+code, then independently compiles and tests the candidate in a fresh
+container.
+
+## Architecture
+
+```text
+Python repair demo
+    → Pi runner + Gemini
+    → agentbox_exec tool
+    → Go HTTP API
+    → Docker sandbox
+```
+
+The Python demo controls verification and saves the resulting artifacts.
+
+## Current features
+
+- Create, execute commands in, and delete sandboxes.
+- Preserve files between commands within a sandbox.
+- Return stdout, stderr, exit codes, and output truncation flags.
+- Apply execution deadlines and clean up after execution errors.
+- Restrict containers with resource limits, a non-root user, and no network.
+- Recover stale managed containers left in the created state.
+- Verify agent repairs using the original verifier in a fresh sandbox.
+- Run operations on different sandboxes concurrently while serializing
+  execution and deletion within each sandbox.
+- Require full 64-character lowercase hexadecimal sandbox IDs for execution
+  and deletion; container names and short IDs are rejected.
+- Optionally prewarm fresh containers, recheck readiness before handout,
+  replenish idle inventory, and remove idle containers on graceful shutdown.
+- Label successful allocations as `warm` or `cold` using the
+  `X-AgentBox-Allocation-Source` response header and allocation timing logs.
+
+## Current limitations
+
+- Intended for trusted local development.
+- The API has no authentication and listens on localhost.
+- Concurrent executions are limited by `AGENTBOX_MAX_EXECUTIONS`
+  (default: 2). This does not limit container creation or total
+  container count.
+- Recovery handles stale created containers, not every orphan state.
+- Docker containers share the host kernel.
+- Passing the demo's tests does not prove correctness for every input.
+- Checkpoints capture `/workspace` files only. They do not capture process
+  memory, background processes, changes outside `/workspace`, or agent
+  conversation history.
+- Capture shares the sandbox gate with execution and deletion. Background
+  processes inside the container can still modify files during export.
+- Restore creates a fresh container using the currently configured image;
+  checkpoints do not yet record an immutable image digest.
+- Checkpoint retention and disk usage limits are not implemented.
+
+## Prerequisites
+
+- Go 1.25.6 or a compatible newer version.
+- Node.js 24 and npm.
+- Python 3.
+- A running Docker Engine accessible to your user.
+- A Gemini API key for the agent demos.
+
+## Run locally
+
+Run these commands from the project root.
+
+Build the sandbox image:
+
+```bash
+docker build -t agentbox-c:dev images/c
+```
+
+Install and check the TypeScript runner:
+
+```bash
+cd agent/pi-runner
+npm ci
+npm run check
+cd ../..
+```
+
+Start the API server in one terminal:
+
+```bash
+go run ./cmd/agentbox-server
+```
+
+To change the execution limit, set it when starting the server:
+
+```bash
+AGENTBOX_MAX_EXECUTIONS=4 go run ./cmd/agentbox-server
+```
+
+The server reads this setting once at startup. An unset variable defaults
+to two executions. Empty, zero, negative, or noninteger values cause startup
+to fail before connecting to Docker.
+
+Requests wait for their sandbox gate and then for an execution slot. The
+ten-second execution deadline includes both waits and command execution.
+Deletion uses the sandbox gate without acquiring an execution slot.
+
+Enable the optional warm pool:
+
+```bash
+AGENTBOX_WARM_POOL_SIZE=2 go run -mod=vendor ./cmd/agentbox-server
+```
+
+`AGENTBOX_WARM_POOL_SIZE` defaults to `0` (disabled) and must be a
+nonnegative integer. Initial warming completes before HTTP serving starts.
+The worker subsequently checks missing capacity every second and prepares
+fresh containers. Used containers are destroyed rather than returned to
+the pool. An empty pool falls back to create-on-demand allocation;
+acquisition errors return HTTP 503.
+
+Signal cancellation covers startup recovery and initial warming. During
+graceful shutdown, active HTTP handlers finish, the refill worker stops,
+and the pool removes its remaining idle containers before the Docker client
+closes. Containers already handed out are outside idle-pool cleanup.
+
+In another terminal, check the API without calling Gemini:
+
+```bash
+curl -fsS http://127.0.0.1:8080/healthz
+python3 examples/http_demo.py
+```
+
+For the agent repair demo, enter your API key locally:
+
+```bash
+read -rsp "Gemini API key: " GEMINI_API_KEY
+echo
+export GEMINI_API_KEY
+export GEMINI_MODEL="gemini-3.5-flash-lite"
+
+python3 examples/code_fix_demo.py
+```
+
+The repair demo saves source files, a patch, agent logs, verification
+results, and a success report under `artifacts/code-fix-*`.
+A success report is written only after verification and cleanup succeed.
+
+## Tests
+
+Run the Go tests with the race detector:
+
+```bash
+go test -mod=vendor -race ./...
+```
+
+These tests do not require a running Docker Engine or Gemini API key.
+The demos above exercise the live services.
+
+## Dependency patch
+
+The vendored `github.com/moby/moby/client` v0.6.2 includes a local fix in
+`vendor/github.com/moby/moby/client/container_copy.go`. In
+`CopyFromContainer`, the HTTP error branch calls `ensureReaderClosed(resp)`
+before returning. This closes rejected archive responses, including HTTP
+404 and 500 responses. Successful archive streams remain open for the
+caller to read and close.
+
+Regression coverage is in `TestExportWorkspaceArchiveFailures`. Run the
+tests with `-mod=vendor` to explicitly use the patched dependency.
+
+Regenerating `vendor/` with `go mod vendor` overwrites this patch. Reapply
+it unless the selected upstream version includes the fix, and rerun the
+regression tests. Keep the vendored dependency licenses with the source.
+
+## Local concurrency smoke test
+
+A smoke test is a quick check that a basic workflow works with the main
+components connected. This demo exercises the Python client, Go HTTP API,
+and real Docker containers without calling Gemini.
+
+Start the server with one execution slot:
+
+```bash
+AGENTBOX_MAX_EXECUTIONS=1 go run ./cmd/agentbox-server
+```
+
+In another terminal, run:
+
+```bash
+python3 examples/concurrency_demo.py
+```
+
+Stop the server, restart it with two execution slots, and run the demo again:
+
+```bash
+AGENTBOX_MAX_EXECUTIONS=2 go run ./cmd/agentbox-server
+```
+
+The demo submits one command to each of two sandboxes concurrently. Each
+command writes a sandbox-specific marker to the same workspace path,
+sleeps for two seconds, and reads the marker back. The demo checks exit
+codes, file separation, and cleanup. Elapsed time is printed for comparison
+rather than asserted against a machine-dependent threshold.
+
+Observed locally on 2026-10-27, with one run per configuration:
+
+| Measurement | One execution slot | Two execution slots |
+|---|---|---|
+| Execution phase elapsed time | 4.38 s | 2.17 s |
+| Capacity wait, per request | 0 / 2,282 ms | 0 / 0 ms |
+| Runtime, per command | 2,282 / 2,089 ms | 2,156 / 2,162 ms |
+| Sandbox gate wait, per request | 0 / 0 ms | 0 / 0 ms |
+| File separation and cleanup | Passed | Passed |
+
+With one slot, the second request's capacity wait matched the first
+command's runtime. With two slots, both commands ran without measurable
+capacity waiting. Per-command runtime stayed similar.
+
+Server execution logs separate `sandbox_wait_ms`, `capacity_wait_ms`, and
+`runtime_ms`. Runtime measures the entire `Execute` call, including Docker
+operations and error cleanup. These timing logs cover requests that reach
+`Execute`; requests canceled while waiting do not emit this timing line.
+
+The elapsed measurement excludes sandbox creation and removal. These
+results are a local smoke measurement using two sleeping commands, not a
+general throughput or CPU workload benchmark.
+
+## Allocation benchmark
+
+With the server running, execute:
+
+```bash
+python3 examples/allocation_benchmark.py
+```
+
+For a cold baseline, start the server with `AGENTBOX_WARM_POOL_SIZE=0`.
+Restart it with `AGENTBOX_WARM_POOL_SIZE=2` and repeat the benchmark to
+observe warm hits and cold fallbacks.
+
+Each run makes ten sequential allocation requests. Timing covers the
+client-observed allocation HTTP round trip, excluding the later readiness
+probe and deletion. Responses are classified by their allocation-source
+header, not by server configuration. The benchmark checks readiness and
+removes each allocated sandbox.
+
+After all ten iterations and their cleanup succeed, a unique
+`artifacts/allocation-*/report.json` records raw samples, per-source counts
+and statistics, and the UTC recording time. An empty sample group has null
+statistics. The following earlier console measurements predate report
+saving:
+
+| Run | Allocation source | Samples | Minimum | Median | Maximum |
+|---|---|---|---|---|---|
+| Pool disabled | Cold | 10 | 309.07 ms | 369.30 ms | 719.74 ms |
+| Pool size 2 | Warm | 7 | 2.03 ms | 2.40 ms | 6.51 ms |
+| Pool size 2 | Cold fallback | 3 | 430.52 ms | 440.16 ms | 509.01 ms |
+
+In these local runs, prewarming reduced latency when ready inventory was
+available. Three pool-enabled requests still fell back to cold allocation.
+These small samples do not establish stable tail latency or general
+throughput. Cold allocation uses an already-built local image; image
+download and build time are excluded.
+
+## Workspace checkpoints and restoration
+
+The Docker runtime's `ExportWorkspace` method captures `/workspace` as an
+opaque tar archive after checking container ownership. Archive size is
+limited to 10 MiB including tar metadata. Oversized, failed, or canceled
+reads return no partial archive, and acquired response streams are closed.
+
+Tests cover canonical container IDs, ownership rejection, size boundaries,
+Docker errors, response metadata, read failures, and stream cancellation.
+
+`checkpoint.ValidateArchive` checks archives without extracting them. It
+requires a workspace directory root, canonical workspace-relative paths,
+regular files or directories, valid payloads and termination, and no
+duplicate or conflicting paths. Archives and declared file contents are
+each limited to 10 MiB, with at most 1,000 entries. Links and special files
+are rejected. Valid PAX and GNU long filenames are supported.
+
+Validated archives are stored under `artifacts/checkpoints/`. Each checkpoint
+ID is the SHA-256 hash of its archive bytes. Loading verifies the hash and
+validates the archive again. Completed archives are published by renaming a
+temporary file in the same directory.
+
+Restoration creates a fresh container, normalizes file ownership to
+65534:65534, and removes special permission bits. Directories use mode 0755;
+regular files use 0644 plus their original executable bits.
+
+| Endpoint | Result |
+| --- | --- |
+| `POST /sandboxes/{id}/checkpoints` | Save the workspace; return a checkpoint ID |
+| `POST /checkpoints/{id}/restore` | Restore into a new running sandbox |
+
+Checkpoint export shares the per-sandbox gate with execution and deletion.
+The gate is released before saving the captured bytes to disk. Restoration
+uses a fresh container and does not consume a warm-pool container.
+
+Run the direct Docker demo:
+
+```bash
+go run -mod=vendor ./cmd/checkpoint-demo
+```
+
+For HTTP demos, start the server from the project root:
+
+```bash
+go run -mod=vendor ./cmd/agentbox-server
+```
+
+In another terminal, run either client:
+
+```bash
+python3 examples/checkpoint_demo.py
+```
+
+Or:
+
+```bash
+cd agent/pi-runner
+npm run check
+npm run checkpoint:smoke
+```
+
+These demos verify that restoration recovers version-1, restored files are
+writable, and changes in the restored sandbox leave the original at
+version-2. Both sandboxes are removed; the saved checkpoint remains.
+The Python demo additionally reads and verifies the local archive, so it
+assumes access to the server's checkpoint directory. These demos do not
+require a Gemini API key.
+
+Tests cover checkpoint storage integrity, restore archive normalization,
+Docker copy failures and cleanup, HTTP response and cancellation paths,
+and shared-gate coordination with execution and deletion. The TypeScript
+runner additionally pairs workspace checkpoints with persistent Pi session
+positions. Paired restore creates a separate conversation branch and binds
+its execution tool to a fresh restored sandbox. The caller must keep the
+agent idle and prevent new mutations during paired capture.
+
+## Candidate evaluation demo
+
+With the Go server running, use `npm run paired:smoke` from
+`agent/pi-runner` to create a baseline reference. Its printed artifact
+directory contains `checkpoint.json`. Run `npm run candidate:demo --`
+followed by the path to that reference.
+
+The demo creates two independent workspace and conversation branches from
+the same baseline. Scripted candidate A writes `version-2`; candidate B
+writes `version-3`. Each candidate is checkpointed and verified in a separate
+fresh sandbox by the same fixed check: `/workspace/demo.txt` must contain
+exactly `version-3` followed by a newline, with exit code zero, empty stderr,
+and no truncated output. No Gemini call is made by this demo.
+
+Selection chooses the first passing candidate in input order. This is a
+correctness check for this file-editing task, not a ranking of solution
+quality or a general code verifier. Incorrect content is a rejected
+candidate; infrastructure and cleanup errors abort the experiment.
+
+After cleanup succeeds, the demo saves per-candidate paired references,
+`selected-checkpoint.json`, and `report.json` under a unique
+`artifacts/candidate-experiment-*` directory. Checkpoints and conversation
+branches remain available after all candidate and verification containers
+are removed. The selected reference can be passed to the runner's
+`--resume` mode or `npm run verify:continuation --` for another independent
+check. API keys are needed only when resuming model execution.
+
+Run `npm run check` and `npm test` from `agent/pi-runner` for TypeScript
+validation and automated tests. Tests cover verifier rejection criteria,
+ties, no passing candidates, independent snapshot verification, partial
+failures, and cleanup error preservation.
+
+## C repair branching demo
+
+With the Go server running from the project root, run:
+
+```bash
+cd agent/pi-runner
+npm run check
+npm test
+npm run c-candidate:demo
+```
+
+This demo creates its own broken `add.c` baseline and verifies that it
+compiles but fails the trusted tests. It then creates separate paired
+workspace/conversation branches. Scripted candidate A multiplies the inputs;
+candidate B adds them. Both saved candidates are compiled in fresh
+verification containers with the same host-controlled ten-case C harness,
+installed under `/tmp` outside the restored workspace. Existing workspace
+test files and binaries are not used for this check.
+
+The harness covers positive, negative, zero, and integer-boundary inputs
+whose sums fit in `int`. Compilation failure or failed tests reject a
+candidate. Infrastructure or cleanup failure aborts the experiment. Candidate
+B must pass all ten cases before the demo publishes its success report.
+This checks the sample task and does not prove correctness for every C
+implementation or provide tamper-proof grading of adversarial programs.
+
+Artifacts under `artifacts/c-repair-experiment-*` include `before.c`, the
+trusted harness, per-candidate source files and unified patches, paired
+checkpoint references, `selected.patch`, `selected-checkpoint.json`, and
+`report.json`. The report includes baseline and candidate compile/test
+outputs, the verifier's SHA-256, selection policy, and cleanup status.
+Containers are removed while checkpoints and session artifacts remain.
+
+This experiment makes no model requests: candidate generation is scripted.
+The selected reference can later be resumed by the Pi runner. The separate
+`verify:continuation` command checks `demo.txt` and is not the C verifier.
+
+## Runner shutdown tests
+
+The Pi runner handles `SIGINT` and `SIGTERM` by requesting cancellation and
+unwinding through cleanup. It lets an in-progress allocation return its
+sandbox ID before checking cancellation, so that the newly created sandbox
+can still be removed. Repair mode borrows its sandbox from the Python
+orchestrator; that caller remains responsible for removal.
+
+Run the focused shutdown checks from `agent/pi-runner`:
+
+```bash
+npm run check
+npm run test:shutdown
+```
+
+The subprocess tests execute the real runner and Pi SDK against a loopback
+fake AgentBox API and simulated model streams. Test-only preload code blocks
+external network requests. No Docker daemon or Gemini key is needed.
+
+Cases cover cancellation before/during allocation, paired restore, active
+model and tool requests, checkpoint capture/publication, pending cleanup,
+already-absent sandboxes, cleanup failures, repeated signals, temporary
+directory removal, and successful execution without cancellation. These
+tests confirm cleanup API requests and child exit behavior, not real container
+removal.
+
+The suite also starts the actual Gemini experiment CLI and nested candidate
+runner processes with simulated model responses. It signals only the parent
+to verify forwarding to the child, waits for held child cleanup, and checks
+cancellation during baseline verification, candidate generation, compilation,
+capture/publication, and verifier cleanup. Canceling candidate B must retain
+A's completed evidence without selecting it. Canceling after report publication
+must replace verified status with canceled status, even if a checkpoint
+reference already exists. Cleanup failures must not claim successful removal.
+An uncanceled control checks that two candidates can still complete normally.
+
+Test artifacts use temporary directories and dedicated process groups for
+cleanup. Forced termination such as `SIGKILL` cannot run production cleanup
+handlers; crash recovery remains separate from graceful cancellation.
+
+## Why independent verification?
+
+The Python demo decides whether a repair passed by compiling the candidate
+and checking the original verifier's exit code. The agent's explanation
+does not determine success. The demo also rejects changes to the verifier
+in the agent's sandbox.
+
+Verification uses a fresh container containing the candidate source and
+the original verifier. This avoids relying on binaries or other workspace
+changes left behind by the agent during repair.
+
+Passing all three test cases shows that the candidate satisfies those
+checks. An incorrect implementation could still pass them, so broader
+input coverage is needed before claiming general correctness.
