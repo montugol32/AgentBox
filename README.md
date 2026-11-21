@@ -10,33 +10,51 @@ container.
 
 ## Architecture
 
-```text
-Python repair demo
-    → Pi runner + Gemini
-    → agentbox_exec tool
-    → Go HTTP API
-    → Docker sandbox
+The Go server owns Docker operations. The TypeScript runner connects
+Pi and Gemini to the server through the `agentbox_exec` tool.
+
+```mermaid
+flowchart TD
+    E[Experiment controller] --> R[Pi runner and Gemini]
+    R --> T[agentbox_exec tool]
+    T --> API[Go HTTP API]
+    API --> D[Docker sandbox]
+    API --> S[Workspace checkpoint store]
+
+    E --> B[Restore baseline into separate candidate branches]
+    B --> R
+    E --> V[Trusted verifier in a fresh sandbox]
+    V --> O[Verification results and selected checkpoint]
 ```
 
-The Python demo controls verification and saves the resulting artifacts.
+### Repair experiment
 
-## Current features
+1. Create a broken C workspace and confirm that it fails the trusted tests.
+2. Capture the workspace together with a saved agent conversation position.
+3. Restore the same baseline into separate workspace and conversation branches.
+4. Generate repair candidates using different instructions.
+5. Capture each candidate and verify its saved workspace in a fresh container.
+6. Select the first passing candidate in input order.
+7. Publish results and references only after successful cleanup.
 
-- Create, execute commands in, and delete sandboxes.
-- Preserve files between commands within a sandbox.
-- Return stdout, stderr, exit codes, and output truncation flags.
-- Apply execution deadlines and clean up after execution errors.
-- Restrict containers with resource limits, a non-root user, and no network.
-- Recover stale managed containers left in the created state.
-- Verify agent repairs using the original verifier in a fresh sandbox.
-- Run operations on different sandboxes concurrently while serializing
-  execution and deletion within each sandbox.
-- Require full 64-character lowercase hexadecimal sandbox IDs for execution
-  and deletion; container names and short IDs are rejected.
-- Optionally prewarm fresh containers, recheck readiness before handout,
-  replenish idle inventory, and remove idle containers on graceful shutdown.
-- Label successful allocations as `warm` or `cold` using the
-  `X-AgentBox-Allocation-Source` response header and allocation timing logs.
+The Python repair demo provides a simpler repair-and-verification workflow.
+The scripted C demo exercises branching and selection without model calls.
+
+### Design decisions
+
+- **Per-sandbox gate:** prevents execution, deletion, and checkpoint capture
+  from overlapping on the same sandbox.
+- **Global execution limit:** bounds concurrent commands across sandboxes.
+- **Fresh verification container:** checks the saved candidate using a
+  host-controlled harness rather than trusting the agent's claim.
+- **Paired checkpoint:** associates workspace files with a conversation
+  position so both can be restored into a separate branch.
+- **Independent cleanup context:** allows container removal after the
+  original request has been canceled.
+
+Workspace checkpoints preserve files, not running process memory.
+Verification covers the supplied test cases; it is not a proof of
+correctness or tamper-proof grading.
 
 ## Current limitations
 
@@ -64,6 +82,42 @@ The Python demo controls verification and saves the resulting artifacts.
 - Python 3.
 - A running Docker Engine accessible to your user.
 - A Gemini API key for the agent demos.
+
+## Quick start
+
+Install the TypeScript dependencies and run the automated checks:
+
+```bash
+npm --prefix agent/pi-runner ci
+make check
+```
+
+These checks cover Go tests with the race detector, TypeScript type
+checking, TypeScript tests, and Python artifact exporter tests. They do not
+require Docker or a Gemini key. Python tests use the standard library and
+the `patch` command to verify that exported patches reproduce candidate files.
+
+With Docker running, build the sandbox image and start the server:
+
+```bash
+make image
+make server
+```
+
+In another terminal, run the C repair branching demo:
+
+```bash
+make demo-c
+```
+
+This demo creates two scripted repair candidates from the same baseline,
+checks each in a fresh container using a trusted verifier, and selects
+the first passing candidate. It does not call Gemini.
+
+## Continuous integration
+
+GitHub Actions runs `make check` on pushes and pull requests.
+Live Docker and Gemini demos are run separately.
 
 ## Run locally
 
@@ -145,6 +199,24 @@ results, and a success report under `artifacts/code-fix-*`.
 A success report is written only after verification and cleanup succeed.
 
 ## Tests
+
+Run all automated checks:
+
+```bash
+make check
+```
+
+Run the Python artifact exporter tests separately:
+
+```bash
+make check-python
+```
+
+The exporter tests use temporary checkpoint archives and reports. They
+check source hashes, archive entry rejection, report consistency, exported
+files, and patch application, including empty files and missing final
+newlines. No existing artifacts are needed. The `patch` command must be
+installed for patch application tests.
 
 Run the Go tests with the race detector:
 
@@ -404,6 +476,55 @@ Containers are removed while checkpoints and session artifacts remain.
 This experiment makes no model requests: candidate generation is scripted.
 The selected reference can later be resumed by the Pi runner. The separate
 `verify:continuation` command checks `demo.txt` and is not the C verifier.
+
+## Gemini repair experiment
+
+Start the Go server, then create a broken C baseline:
+
+```bash
+npm --prefix agent/pi-runner run c-candidate:demo
+```
+
+The demo prints an artifact directory containing
+`baseline-checkpoint.json`.
+
+Enter your Gemini key locally:
+
+```bash
+read -rsp "Gemini API key: " GEMINI_API_KEY
+echo
+export GEMINI_API_KEY
+export GEMINI_MODEL="gemini-3.5-flash-lite"
+```
+
+Set the baseline path to the actual file from your run:
+
+```bash
+read -rp "Baseline checkpoint path: " BASELINE_REFERENCE
+
+npm --prefix agent/pi-runner run gemini-candidate:demo -- \
+  "$BASELINE_REFERENCE"
+```
+
+The experiment generates two Gemini candidates sequentially from the
+same baseline. Each candidate is checked in a fresh verification
+container. Selection chooses the first passing candidate in input order,
+rather than ranking passing repairs.
+
+A successful run prints paths to `report.json` and
+`selected-checkpoint.json`. To export the source files and patches:
+
+```bash
+read -rp "Verified report path: " VERIFIED_REPORT
+python3 examples/export_gemini_artifacts.py "$VERIFIED_REPORT"
+```
+
+The export contains the original source, candidate sources and patches,
+selected source and patch, verification report, and a manifest.
+
+The exporter requires local checkpoint archives. The selected checkpoint
+reference also depends on local checkpoint and session artifacts; the
+export is not a standalone resumable environment.
 
 ## Runner shutdown tests
 
