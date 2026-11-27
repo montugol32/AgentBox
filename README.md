@@ -110,6 +110,7 @@ these checks on pushes and pull requests. See [CONTRIBUTING.md](CONTRIBUTING.md)
 | [Application integration](docs/api.md) | Requests, responses, errors, and client examples |
 | [Checkpoints](docs/checkpoints.md) | Workspace capture, restoration, and paired agent state |
 | [Demos and experiments](docs/experiments.md) | Repair workflows, Gemini setup, branching, and benchmarks |
+| [Verified repair example](docs/examples/verified-repair/README.md) | Saved source, patch, trusted harness, and verification results |
 | [Development](docs/development.md) | Tests, cancellation coverage, and the vendored dependency patch |
 
 ## Current limitations

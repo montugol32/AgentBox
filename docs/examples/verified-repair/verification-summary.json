@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "candidateSource": "scripted",
+  "completedAt": "2026-11-27T19:10:53.999Z",
+  "task": "Repair add(a, b) for inputs whose sum fits in int",
+  "verificationMode": "fresh-container",
+  "selectionPolicy": "first-passing-in-input-order",
+  "verifier": {
+    "file": "trusted-verifier.c",
+    "sha256": "911bc01d9bb2647cd86c646353a74e61c48a582a577822887d79e47a2353a6ce"
+  },
+  "baseline": {
+    "sourceFile": "before.c",
+    "sourceSha256": "9c45d406ad8fdd420aa6e0ca4dacf95a79df4e0e4789c4d509ff3ef9cee037e3",
+    "compileExitCode": 0,
+    "testExitCode": 1,
+    "passed": false
+  },
+  "candidates": [
+    {
+      "name": "A",
+      "sourceFile": "rejected.c",
+      "sourceSha256": "7e981b09f9fdf1388978ce79a45e374a6c0d6090326baf92af37ab9c6b683215",
+      "compileExitCode": 0,
+      "testExitCode": 1,
+      "passed": false
+    },
+    {
+      "name": "B",
+      "sourceFile": "after.c",
+      "sourceSha256": "4bab8cefa856176fb195c60ad4a3fff09a5f9e55d729b15f1acbaccc7689a2e0",
+      "compileExitCode": 0,
+      "testExitCode": 0,
+      "passed": true
+    }
+  ],
+  "selectedCandidate": "B",
+  "selectedPatch": "selected.patch",
+  "cleanupCompleted": true
+}

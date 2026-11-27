@@ -2,8 +2,7 @@
 
 ## Unreleased
 
-The changes below are planned for the first `v0.1.0` release. No release date
-or published tag is implied by this section.
+## 0.1.0 — 2026-11-28
 
 ### Added
 
@@ -33,6 +32,8 @@ or published tag is implied by this section.
 - Go race tests, TypeScript type checking and tests, Python exporter tests,
   shared Makefile checks, and GitHub Actions CI.
 - MIT project license, contribution guidance, and security reporting policy.
+- Reviewed repair example with baseline, rejected and selected candidates,
+  a patch, trusted verifier, and a public verification summary.
 
 ### Known limitations
 
