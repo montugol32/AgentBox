@@ -24,6 +24,40 @@ func TestRunServerAlreadyCanceled(t *testing.T) {
 	}
 }
 
+func TestStartupInventoryFailureStopsBeforeWarming(t *testing.T) {
+	var inventoryRequests atomic.Int32
+	docker := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		if req.Method == http.MethodGet && strings.HasSuffix(req.URL.Path, "/containers/json") {
+			if strings.Contains(req.URL.Query().Get("filters"), `"status"`) {
+				// Stale-created recovery succeeds before admission inventory fails.
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte("[]"))
+				return
+			}
+			inventoryRequests.Add(1)
+			http.Error(w, "inventory unavailable", http.StatusInternalServerError)
+			return
+		}
+		t.Errorf("unexpected Docker request before failed startup: %s %s", req.Method, req.URL.Path)
+		http.NotFound(w, req)
+	}))
+	defer docker.Close()
+	t.Chdir(t.TempDir())
+	t.Setenv("AGENTBOX_MAX_EXECUTIONS", "1")
+	t.Setenv("AGENTBOX_MAX_SANDBOXES", "2")
+	t.Setenv("AGENTBOX_WARM_POOL_SIZE", "1")
+	t.Setenv("DOCKER_HOST", "tcp://"+strings.TrimPrefix(docker.URL, "http://"))
+	t.Setenv("DOCKER_API_VERSION", "1.53")
+	t.Setenv("DOCKER_TLS_VERIFY", "")
+	t.Setenv("DOCKER_CERT_PATH", "")
+	if err := run(); err == nil || !strings.Contains(err.Error(), "initialize sandbox admission") {
+		t.Fatalf("startup error = %v, want failed admission initialization", err)
+	}
+	if inventoryRequests.Load() != 1 {
+		t.Fatalf("inventory requests = %d, want 1", inventoryRequests.Load())
+	}
+}
+
 // Run in a separate process so the signal cannot interrupt the parent test suite.
 func TestStartupSignalHelper(t *testing.T) {
 	if os.Getenv("AGENTBOX_TEST_STARTUP_SIGNAL") != "1" {
@@ -76,6 +110,10 @@ func TestStartupSignalCleansPartiallyWarmedPool(t *testing.T) {
 				"Config": map[string]any{"Labels": map[string]string{"agentbox.managed": "true"}},
 				"State":  map[string]any{"Status": "running", "Running": true},
 			})
+		case req.Method == http.MethodGet && strings.Contains(req.URL.Path, "/containers/agentbox-") && strings.HasSuffix(req.URL.Path, "/json"):
+			// Cancellation can lose a creation response. The runtime reconciles
+			// its generated name using a fresh cleanup context.
+			http.NotFound(w, req)
 		case req.Method == http.MethodDelete && strings.HasSuffix(req.URL.Path, "/containers/"+firstID):
 			removals.Add(1)
 			w.WriteHeader(http.StatusNoContent)
@@ -98,6 +136,7 @@ func TestStartupSignalCleansPartiallyWarmedPool(t *testing.T) {
 		"AGENTBOX_TEST_STARTUP_SIGNAL=1",
 		"AGENTBOX_MAX_EXECUTIONS=2",
 		"AGENTBOX_WARM_POOL_SIZE=2",
+		"AGENTBOX_MAX_SANDBOXES=2",
 		"DOCKER_HOST=tcp://"+strings.TrimPrefix(server.URL, "http://"),
 		"DOCKER_API_VERSION=1.53",
 		"DOCKER_TLS_VERIFY=",

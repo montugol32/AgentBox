@@ -12,6 +12,7 @@ import (
 	"syscall"
 	"time"
 
+	"example.com/agentbox/internal/admission"
 	"example.com/agentbox/internal/checkpoint"
 	"example.com/agentbox/internal/pool"
 
@@ -104,6 +105,18 @@ func run() (runErr error) {
 		return err
 	}
 
+	maxSandboxes, err := loadSandboxLimit()
+	if err != nil {
+		return err
+	}
+	if warmPoolSize > maxSandboxes {
+		return fmt.Errorf(
+			"AGENTBOX_WARM_POOL_SIZE (%d) must not exceed AGENTBOX_MAX_SANDBOXES (%d)",
+			warmPoolSize,
+			maxSandboxes,
+		)
+	}
+
 	checkpointStore, err := checkpoint.NewStore("artifacts/checkpoints")
 	if err != nil {
 		return fmt.Errorf("initialize checkpoint store: %w", err)
@@ -134,6 +147,13 @@ func run() (runErr error) {
 		return fmt.Errorf("startup recovery: %w", recoveryErr)
 	}
 
+	admissionCtx, cancelAdmission := context.WithTimeout(signalCtx, 15*time.Second)
+	err = runtime.ConfigureAdmission(admissionCtx, maxSandboxes)
+	cancelAdmission()
+	if err != nil {
+		return fmt.Errorf("initialize sandbox admission: %w", err)
+	}
+
 	stopRecovery := startRecoveryWorker(runtime)
 	defer stopRecovery()
 
@@ -161,7 +181,7 @@ func run() (runErr error) {
 		err = manager.Refill(warmCtx)
 		cancelwarm()
 
-		if err != nil {
+		if err != nil && !errors.Is(err, admission.ErrCapacityExceeded) {
 			return fmt.Errorf("initial warm pool fill: %w", err)
 		}
 
@@ -171,7 +191,7 @@ func run() (runErr error) {
 		warmPool = manager
 	}
 
-	log.Printf("server configuration: max_executions=%d warm_pool_size=%d", maxExecutions, warmPoolSize)
+	log.Printf("server configuration: max_executions=%d warm_pool_size=%d max_sandboxes=%d", maxExecutions, warmPoolSize, maxSandboxes)
 
 	mux := newMux()
 	gates := registerSandboxRoutesWithPool(mux, runtime, maxExecutions, warmPool)

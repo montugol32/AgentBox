@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"example.com/agentbox/internal/admission"
 	"example.com/agentbox/internal/checkpoint"
 	dockerruntime "example.com/agentbox/internal/runtime/docker"
 )
@@ -36,7 +37,9 @@ func registerRestoreRoute(
 			fail := func(stage string, err error) {
 				log.Printf("%s: %v", stage, err)
 				status := http.StatusInternalServerError
-				if errors.Is(err, context.Canceled) ||
+				if errors.Is(err, admission.ErrCapacityExceeded) {
+					status = http.StatusServiceUnavailable
+				} else if errors.Is(err, context.Canceled) ||
 					errors.Is(err, context.DeadlineExceeded) {
 					status = http.StatusGatewayTimeout
 				}

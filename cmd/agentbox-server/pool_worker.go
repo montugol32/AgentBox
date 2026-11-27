@@ -2,9 +2,12 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"sync"
 	"time"
+
+	"example.com/agentbox/internal/admission"
 )
 
 type poolRefiller interface {
@@ -41,7 +44,7 @@ func startPoolWorkerWithTicks(
 			err := refiller.Refill(passCtx)
 			cancelPass()
 
-			if err != nil && ctx.Err() == nil {
+			if err != nil && ctx.Err() == nil && !errors.Is(err, admission.ErrCapacityExceeded) {
 				log.Printf("warm pool refill failed: %v", err)
 			}
 		}

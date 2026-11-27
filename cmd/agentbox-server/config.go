@@ -35,3 +35,22 @@ func loadWarmPoolSize() (int, error) {
 
 	return size, nil
 }
+
+func loadSandboxLimit() (int, error) {
+	const defaultLimit = 10
+
+	value, exists := os.LookupEnv("AGENTBOX_MAX_SANDBOXES")
+	if !exists {
+		return defaultLimit, nil
+	}
+
+	limit, err := strconv.Atoi(value)
+	if err != nil || limit < 1 {
+		return 0, fmt.Errorf(
+			"AGENTBOX_MAX_SANDBOXES must be a positive integer; got %q",
+			value,
+		)
+	}
+
+	return limit, nil
+}

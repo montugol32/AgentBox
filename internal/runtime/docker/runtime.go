@@ -16,7 +16,8 @@ import (
 var ErrSandboxNotFound = errors.New("sandbox not found")
 
 type Runtime struct {
-	cli *client.Client
+	cli      *client.Client
+	capacity *containerCapacity
 }
 
 func New() (*Runtime, error) {
@@ -32,7 +33,17 @@ func (r *Runtime) Close() error {
 }
 
 func (r *Runtime) Create(ctx context.Context) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
 	name := "agentbox-" + rand.Text()
+	if err := r.reserveCapacity(name); err != nil {
+		return "", err
+	}
+	if err := ctx.Err(); err != nil {
+		r.releaseCapacity("name:" + name)
+		return "", err
+	}
 	pidsLimit := int64(64)
 
 	created, err := r.cli.ContainerCreate(ctx, client.ContainerCreateOptions{
@@ -58,7 +69,10 @@ func (r *Runtime) Create(ctx context.Context) (string, error) {
 		},
 	})
 	if err != nil {
-		return "", fmt.Errorf("create sandbox %s: %w", name, err)
+		return "", fmt.Errorf("create sandbox %s: %w", name, r.failedCreation(name, err))
+	}
+	if err := r.bindCapacity(name, created.ID); err != nil {
+		return "", r.failedCreation(name, err)
 	}
 	return created.ID, nil
 }
@@ -85,10 +99,12 @@ func (r *Runtime) Remove(ctx context.Context, id string) error {
 	)
 	if err != nil {
 		if errdefs.IsNotFound(err) {
+			r.releaseCapacity(containerID)
 			return fmt.Errorf("%w: %s", ErrSandboxNotFound, id)
 		}
 		return fmt.Errorf("remove sandbox %s: %w", containerID, err)
 	}
 
+	r.releaseCapacity(containerID)
 	return nil
 }

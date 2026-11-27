@@ -20,6 +20,7 @@ func (r *Runtime) inspectOwnedContainer(
 	)
 	if err != nil {
 		if errdefs.IsNotFound(err) {
+			r.releaseCapacity(id)
 			return container.InspectResponse{}, fmt.Errorf("%w: %s", ErrSandboxNotFound, id)
 		}
 		return container.InspectResponse{},

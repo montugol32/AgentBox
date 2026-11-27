@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"example.com/agentbox/internal/admission"
 	"example.com/agentbox/internal/checkpoint"
 	dockerruntime "example.com/agentbox/internal/runtime/docker"
 )
@@ -58,6 +59,7 @@ func TestRestoreCheckpoint(t *testing.T) {
 		{name: "corrupt checkpoint", loadErr: checkpoint.ErrCheckpointCorrupt, wantStatus: 500, wantCalls: []string{"load"}},
 		{name: "storage failure", loadErr: errors.New("disk unavailable"), wantStatus: 500, wantCalls: []string{"load"}},
 		{name: "creation failure owned by runtime", createErr: errors.New("copy failed"), wantStatus: 500, wantCalls: []string{"load", "create"}},
+		{name: "capacity exhausted", createErr: fmt.Errorf("restore: %w", admission.ErrCapacityExceeded), wantStatus: 503, wantCalls: []string{"load", "create"}},
 		{name: "creation deadline", createErr: fmt.Errorf("copy: %w", context.DeadlineExceeded), wantStatus: 504, wantCalls: []string{"load", "create"}},
 		{name: "creation canceled", createErr: fmt.Errorf("copy: %w", context.Canceled), wantStatus: 504, wantCalls: []string{"load", "create"}},
 		{name: "startup failure removes sandbox", startErr: errors.New("start failed"), wantStatus: 500, wantCalls: []string{"load", "create", "start", "remove"}},

@@ -57,6 +57,9 @@ func (r *Runtime) RecoverCreated(
 		if err != nil {
 			// Another operation may have removed or started it.
 			if errdefs.IsNotFound(err) || errdefs.IsConflict(err) {
+				if errdefs.IsNotFound(err) {
+					r.releaseRecoveredCapacity(candidate.ID, candidate.Names)
+				}
 				continue
 			}
 
@@ -67,6 +70,7 @@ func (r *Runtime) RecoverCreated(
 			continue
 		}
 
+		r.releaseRecoveredCapacity(candidate.ID, candidate.Names)
 		removed = append(removed, candidate.ID)
 	}
 

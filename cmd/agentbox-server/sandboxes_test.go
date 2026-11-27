@@ -10,6 +10,7 @@ import (
 	"slices"
 	"testing"
 
+	"example.com/agentbox/internal/admission"
 	dockerruntime "example.com/agentbox/internal/runtime/docker"
 )
 
@@ -69,6 +70,13 @@ func TestCreateSandbox(t *testing.T) {
 				"create",
 				"start:" + testSandboxID,
 			},
+		},
+		{
+			name:       "capacity exhausted",
+			method:     http.MethodPost,
+			createErr:  fmt.Errorf("reserve: %w", admission.ErrCapacityExceeded),
+			wantStatus: http.StatusServiceUnavailable,
+			wantCalls:  []string{"create"},
 		},
 		{
 			name:       "creation failure",

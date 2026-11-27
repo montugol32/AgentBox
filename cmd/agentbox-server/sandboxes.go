@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"example.com/agentbox/internal/admission"
 	dockerruntime "example.com/agentbox/internal/runtime/docker"
 )
 
@@ -76,6 +77,10 @@ func registerSandboxRoutesWithPool(
 			id, err = runtime.Create(ctx)
 			if err != nil {
 				log.Printf("create sandbox: %v", err)
+				if errors.Is(err, admission.ErrCapacityExceeded) {
+					http.Error(w, "sandbox capacity exhausted", http.StatusServiceUnavailable)
+					return
+				}
 				http.Error(w, "could not create sandbox", http.StatusServiceUnavailable)
 				return
 			}
