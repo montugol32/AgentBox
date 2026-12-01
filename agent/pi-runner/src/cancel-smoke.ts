@@ -1,9 +1,9 @@
 import {
-  AgentBoxClient,
-  AgentBoxHttpError,
-} from "./agentbox-client.js";
+  RekilnClient,
+  RekilnHttpError,
+} from "./rekiln-client.js";
 
-const client = new AgentBoxClient();
+const client = new RekilnClient();
 const id = await client.create();
 
 console.log("Created:", id);
@@ -54,7 +54,7 @@ try {
   try {
     await client.execute(id, ["true"]);
   } catch (error) {
-    if (error instanceof AgentBoxHttpError && error.status === 404) {
+    if (error instanceof RekilnHttpError && error.status === 404) {
       retired = true;
     } else {
       throw error;

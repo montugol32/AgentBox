@@ -62,7 +62,7 @@ func TestExportWorkspaceSizeAndClosure(t *testing.T) {
 							StatusCode: http.StatusOK,
 							Header:     make(http.Header),
 							Body: io.NopCloser(bytes.NewBufferString(
-								`{"Id":"canonical-id","Config":{"Labels":{"agentbox.managed":"true"}}}`,
+								`{"Id":"canonical-id","Config":{"Labels":{"rekiln.managed":"true"}}}`,
 							)),
 						}, nil
 

@@ -13,10 +13,10 @@ check-python:
 	python3 -m unittest discover -s examples -p 'test_*.py' -v
 
 image:
-	docker build -t agentbox-c:dev images/c
+	docker build -t rekiln-c:dev images/c
 
 server:
-	go run -mod=vendor ./cmd/agentbox-server
+	go run -mod=vendor ./cmd/rekiln-server
 
 demo-c:
 	curl -fsS http://127.0.0.1:8080/healthz > /dev/null

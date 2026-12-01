@@ -4,7 +4,7 @@
 
 The Go server owns Docker operations and workspace checkpoint storage. Applications
 call the HTTP API directly; the optional TypeScript runner connects Pi and Gemini
-through the `agentbox_exec` tool.
+through the `rekiln_exec` tool.
 
 ```mermaid
 flowchart LR
@@ -52,9 +52,9 @@ correctness or tamper-proof grading.
 
 - Intended for trusted local development.
 - The API has no authentication and listens on localhost.
-- Concurrent executions are limited by `AGENTBOX_MAX_EXECUTIONS`
+- Concurrent executions are limited by `REKILN_MAX_EXECUTIONS`
   (default: 2). Managed container capacity is separately limited by
-  `AGENTBOX_MAX_SANDBOXES` (default: 10), under a single server's allocation
+  `REKILN_MAX_SANDBOXES` (default: 10), under a single server's allocation
   authority. This is not a distributed limit across multiple servers or
   external Docker creators.
 - Recovery handles stale created containers, not every orphan state.

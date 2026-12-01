@@ -28,7 +28,7 @@ func (r *Runtime) inspectOwnedContainer(
 	}
 	info := inspected.Container
 
-	if info.Config == nil || info.Config.Labels["agentbox.managed"] != "true" {
+	if info.Config == nil || !managedContainer(info.Config.Labels) {
 		return container.InspectResponse{},
 			fmt.Errorf("%w: %s", ErrSandboxNotFound, id)
 	}

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AgentBoxClient, type ExecResult } from "./agentbox-client.js";
+import { RekilnClient, type ExecResult } from "./rekiln-client.js";
 import { EXPECTED_TEST_OUTPUT, TRUSTED_VERIFIER } from "./c-repair-fixture.js";
 
 export interface CVerification {
@@ -18,7 +18,7 @@ function cleanSuccess(result: ExecResult): boolean {
 }
 
 export async function verifyCCandidate(
-  client: AgentBoxClient,
+  client: RekilnClient,
   workspaceCheckpointId: string,
   signal?: AbortSignal,
 ): Promise<CVerification> {
@@ -34,7 +34,7 @@ export async function verifyCCandidate(
     signal?.throwIfAborted();
     // Install the host-controlled verifier outside the restored workspace.
     const install = await client.execute(sandboxId, [
-      "sh", "-c", `printf '%s' "$1" > /tmp/agentbox-verifier.c`,
+      "sh", "-c", `printf '%s' "$1" > /tmp/rekiln-verifier.c`,
       "install-verifier", TRUSTED_VERIFIER,
     ], signal);
     signal?.throwIfAborted();
@@ -42,14 +42,14 @@ export async function verifyCCandidate(
 
     const compile = await client.execute(sandboxId, [
       "cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
-      "/workspace/add.c", "/tmp/agentbox-verifier.c",
-      "-o", "/tmp/agentbox-check",
+      "/workspace/add.c", "/tmp/rekiln-verifier.c",
+      "-o", "/tmp/rekiln-check",
     ], signal);
     signal?.throwIfAborted();
 
     let tests: ExecResult | null = null;
     if (cleanSuccess(compile)) {
-      tests = await client.execute(sandboxId, ["/tmp/agentbox-check"], signal);
+      tests = await client.execute(sandboxId, ["/tmp/rekiln-check"], signal);
       signal?.throwIfAborted();
     }
 

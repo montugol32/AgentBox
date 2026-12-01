@@ -12,11 +12,11 @@ import (
 	"syscall"
 	"time"
 
-	"example.com/agentbox/internal/admission"
-	"example.com/agentbox/internal/checkpoint"
-	"example.com/agentbox/internal/pool"
+	"github.com/montugol32/rekiln/internal/admission"
+	"github.com/montugol32/rekiln/internal/checkpoint"
+	"github.com/montugol32/rekiln/internal/pool"
 
-	dockerruntime "example.com/agentbox/internal/runtime/docker"
+	dockerruntime "github.com/montugol32/rekiln/internal/runtime/docker"
 )
 
 type healthResponse struct {
@@ -111,7 +111,7 @@ func run() (runErr error) {
 	}
 	if warmPoolSize > maxSandboxes {
 		return fmt.Errorf(
-			"AGENTBOX_WARM_POOL_SIZE (%d) must not exceed AGENTBOX_MAX_SANDBOXES (%d)",
+			"REKILN_WARM_POOL_SIZE (%d) must not exceed REKILN_MAX_SANDBOXES (%d)",
 			warmPoolSize,
 			maxSandboxes,
 		)

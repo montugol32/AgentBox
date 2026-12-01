@@ -1,4 +1,4 @@
-module example.com/agentbox
+module github.com/montugol32/rekiln
 
 go 1.25.6
 

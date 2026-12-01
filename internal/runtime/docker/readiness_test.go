@@ -109,7 +109,7 @@ func TestIsRunning(t *testing.T) {
 
 					labels := map[string]string{}
 					if !tt.unmanaged {
-						labels["agentbox.managed"] = "true"
+						labels["rekiln.managed"] = "true"
 					}
 
 					info := container.InspectResponse{

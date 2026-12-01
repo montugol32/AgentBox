@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"example.com/agentbox/internal/pool"
+	"github.com/montugol32/rekiln/internal/pool"
 )
 
 var _ readyAcquirer = (*pool.Manager)(nil)
@@ -98,7 +98,7 @@ func TestCreateSandboxWithPool(t *testing.T) {
 					wantSource = "warm"
 				}
 			}
-			if got := recorder.Header().Get("X-AgentBox-Allocation-Source"); got != wantSource {
+			if got := recorder.Header().Get("X-Rekiln-Allocation-Source"); got != wantSource {
 				t.Errorf("allocation source = %q, want %q", got, wantSource)
 			}
 			if tt.wantStatus == http.StatusCreated {

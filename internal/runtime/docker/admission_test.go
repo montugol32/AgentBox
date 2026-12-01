@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"example.com/agentbox/internal/admission"
-	"example.com/agentbox/internal/pool"
+	"github.com/montugol32/rekiln/internal/admission"
+	"github.com/montugol32/rekiln/internal/pool"
 )
 
 type capacityContainer struct {
@@ -120,7 +120,7 @@ func (f *capacityDocker) request(req *http.Request) (*http.Response, error) {
 			items = append(items, map[string]any{
 				"Id": item.id, "Names": []string{"/" + item.name},
 				"State": item.state, "Created": item.created,
-				"Labels": map[string]string{"agentbox.managed": fmt.Sprint(item.managed)},
+				"Labels": map[string]string{"rekiln.managed": fmt.Sprint(item.managed)},
 			})
 		}
 		return response(200, items)
@@ -161,7 +161,7 @@ func (f *capacityDocker) request(req *http.Request) (*http.Response, error) {
 	case req.Method == http.MethodGet && len(parts) == 2 && parts[1] == "json":
 		return response(200, map[string]any{
 			"Id": item.id, "Name": "/" + item.name,
-			"Config": map[string]any{"Labels": map[string]string{"agentbox.managed": fmt.Sprint(item.managed)}},
+			"Config": map[string]any{"Labels": map[string]string{"rekiln.managed": fmt.Sprint(item.managed)}},
 			"State":  map[string]any{"Status": item.state, "Running": item.state == "running"},
 		})
 	case req.Method == http.MethodDelete && len(parts) == 1:

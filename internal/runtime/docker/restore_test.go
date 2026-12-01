@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"example.com/agentbox/internal/checkpoint"
+	"github.com/montugol32/rekiln/internal/checkpoint"
 )
 
 func restoreTestArchive(t *testing.T) []byte {

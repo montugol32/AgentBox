@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 
-import { AgentBoxClient, type ExecResult } from "./agentbox-client.js";
+import { RekilnClient, type ExecResult } from "./rekiln-client.js";
 import { EXPECTED_TEST_OUTPUT, TRUSTED_VERIFIER } from "./c-repair-fixture.js";
 import type { GeminiCandidate } from "./gemini-candidate.js";
 import { evaluateGeminiCandidates, type GeminiOutcome } from "./gemini-experiment.js";
@@ -76,8 +76,8 @@ for (const cancelAfter of ["A", "B"]) {
   });
 }
 
-const baselinePath = join(tmpdir(), "agentbox-gemini-test", "baseline.json");
-const directory = join(tmpdir(), "agentbox-gemini-test", "experiment");
+const baselinePath = join(tmpdir(), "rekiln-gemini-test", "baseline.json");
+const directory = join(tmpdir(), "rekiln-gemini-test", "experiment");
 const checkpointIds = ["a".repeat(64), "b".repeat(64)];
 const sandboxIds = ["c".repeat(64), "d".repeat(64)];
 const names = ["A", "B"];
@@ -93,7 +93,7 @@ interface VerificationPlan {
   cleanupError?: Error;
 }
 
-class ExperimentVerifierClient extends AgentBoxClient {
+class ExperimentVerifierClient extends RekilnClient {
   readonly events: string[] = [];
   readonly active = new Set<string>();
   readonly plans: VerificationPlan[] = [0, 1].map(() => ({
@@ -122,9 +122,9 @@ class ExperimentVerifierClient extends AgentBoxClient {
       assert.equal(argv[4], TRUSTED_VERIFIER, "both candidates must get the same trusted harness");
     } else if (stage === "compile") {
       assert.ok(argv.includes("/workspace/add.c"));
-      assert.ok(argv.includes("/tmp/agentbox-verifier.c"));
+      assert.ok(argv.includes("/tmp/rekiln-verifier.c"));
     } else {
-      assert.deepEqual(argv, ["/tmp/agentbox-check"]);
+      assert.deepEqual(argv, ["/tmp/rekiln-check"]);
     }
     if (plan.failureStage === stage) throw plan.failure;
     return stage === "install" ? success() : plan[stage];

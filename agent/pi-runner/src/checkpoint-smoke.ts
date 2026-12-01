@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { AgentBoxClient } from "./agentbox-client.js";
+import { RekilnClient } from "./rekiln-client.js";
 
-const client = new AgentBoxClient();
+const client = new RekilnClient();
 const sandboxIds: string[] = [];
 const failures: unknown[] = [];
 

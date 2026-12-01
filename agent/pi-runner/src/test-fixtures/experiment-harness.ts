@@ -24,7 +24,7 @@ export async function runExperimentScenario(t: TestContext, options: {
   childCleanupFails?: boolean;
   baselineFails?: boolean;
 } = {}) {
-  const temporary = await mkdtemp(join(tmpdir(), "agentbox-experiment-cli-test-"));
+  const temporary = await mkdtemp(join(tmpdir(), "rekiln-experiment-cli-test-"));
   const manager = SessionManager.create(temporary, join(temporary, "source-sessions"));
   const leafId = manager.appendMessage({ role: "user", content: "Repair the broken add.c.", timestamp: Date.now() });
   const sourceFile = manager.getSessionFile();
@@ -98,7 +98,7 @@ export async function runExperimentScenario(t: TestContext, options: {
       return;
     }
 
-    const pid = Number(req.headers["x-agentbox-test-pid"]);
+    const pid = Number(req.headers["x-rekiln-test-pid"]);
     assert.ok(pid > 0, "API requests must identify their test process");
     const request: RequestRecord = { method: req.method, path: req.url, pid };
     requests.push(request);
@@ -150,7 +150,7 @@ export async function runExperimentScenario(t: TestContext, options: {
     assert.equal(sandbox[2], "/exec");
     const { argv } = await jsonBody(req);
     const compile = argv[0] === "cc";
-    const tests = argv[0] === "/tmp/agentbox-check";
+    const tests = argv[0] === "/tmp/rekiln-check";
     const probe = pid !== rootPid;
     const pause = (options.stage === "baseline-compile" && owned.role === "baseline" && compile) ||
       (options.stage === "candidate-compile" && owned.role === "verification-A" && compile) ||
@@ -203,11 +203,11 @@ export async function runExperimentScenario(t: TestContext, options: {
       ...process.env,
       NODE_OPTIONS: `--import=${preload}`,
       GEMINI_API_KEY: "unused-test-key", GEMINI_MODEL: "gemini-3.5-flash-lite",
-      AGENTBOX_RUN_DIRECTORY: "", AGENTBOX_TEST_API_URL: `http://127.0.0.1:${address.port}`,
-      AGENTBOX_TEST_EVENT_RELAY: "1", AGENTBOX_TEST_ARTIFACTS_PARENT: temporary,
-      AGENTBOX_TEST_RUN_MODE: "resume",
-      AGENTBOX_TEST_PAUSE: options.stage === "child-publication" ? "publication" : options.stage ?? "",
-      AGENTBOX_TEST_MODEL_MODE: options.stage === "child-model" ? "hang" :
+      REKILN_RUN_DIRECTORY: "", REKILN_TEST_API_URL: `http://127.0.0.1:${address.port}`,
+      REKILN_TEST_EVENT_RELAY: "1", REKILN_TEST_ARTIFACTS_PARENT: temporary,
+      REKILN_TEST_RUN_MODE: "resume",
+      REKILN_TEST_PAUSE: options.stage === "child-publication" ? "publication" : options.stage ?? "",
+      REKILN_TEST_MODEL_MODE: options.stage === "child-model" ? "hang" :
         options.stage === "second-child-model" ? "hang-B" : "success",
     },
     stdio: ["ignore", "pipe", "pipe"],

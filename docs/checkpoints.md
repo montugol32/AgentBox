@@ -48,7 +48,7 @@ go run -mod=vendor ./cmd/checkpoint-demo
 For HTTP demos, start the server from the project root:
 
 ```bash
-go run -mod=vendor ./cmd/agentbox-server
+go run -mod=vendor ./cmd/rekiln-server
 ```
 
 In another terminal, run either client:

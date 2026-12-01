@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, rename, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AgentBoxClient } from "./agentbox-client.js";
+import { RekilnClient } from "./rekiln-client.js";
 import { runCandidateExperiment } from "./candidate-experiment.js";
 import { loadAgentCheckpoint } from "./checkpoint-reference.js";
 
@@ -12,7 +12,7 @@ if (args.length !== 1 || !args[0]?.trim()) {
 }
 const baselineReferencePath = resolve(args[0]);
 const baseline = await loadAgentCheckpoint(baselineReferencePath);
-const result = await runCandidateExperiment(new AgentBoxClient(), baseline, [
+const result = await runCandidateExperiment(new RekilnClient(), baseline, [
   { name: "A", content: "version-2" },
   { name: "B", content: "version-3" },
 ]);

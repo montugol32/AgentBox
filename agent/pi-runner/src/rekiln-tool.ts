@@ -1,23 +1,42 @@
-import { defineTool } from "@earendil-works/pi-coding-agent";
+import { defineTool, type SessionManager } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import {
-  AgentBoxClient,
+  RekilnClient,
   type ExecResult,
-} from "./agentbox-client.js";
+} from "./rekiln-client.js";
+
+export type ExecToolName = "rekiln_exec" | "agentbox_exec";
+
+// Keep a restored conversation's historical tool contract without rewriting
+// its messages. New conversations use the Rekiln name.
+export function execToolNameForSession(
+  manager?: Pick<SessionManager, "getBranch">,
+): ExecToolName {
+  const legacy = manager?.getBranch().some((entry) => {
+    if (entry.type !== "message") return false;
+    const message = entry.message;
+    if (message.role === "toolResult") return message.toolName === "agentbox_exec";
+    return message.role === "assistant" && message.content.some(
+      (part) => part.type === "toolCall" && part.name === "agentbox_exec",
+    );
+  });
+  return legacy ? "agentbox_exec" : "rekiln_exec";
+}
 
 export function createExecTool(
-  client: AgentBoxClient,
+  client: RekilnClient,
   sandboxId: string,
   onResult: (result: ExecResult) => void,
   maxExecutions = 3,
+  toolName: ExecToolName = "rekiln_exec",
 ) {
   let executions = 0;
 
   return defineTool({
-    name: "agentbox_exec",
-    label: "Execute inside AgentBox",
+    name: toolName,
+    label: "Execute inside Rekiln",
     description:
-        "Execute a program inside the AgentBox sandbox. " +
+        "Execute a program inside the Rekiln sandbox. " +
         "argv[0] is ONLY the executable; subsequent entries are its arguments. " +
         'Correct: ["ls", "-F", "/workspace"]. ' +
         'Incorrect: ["ls -F /workspace"]. ' +

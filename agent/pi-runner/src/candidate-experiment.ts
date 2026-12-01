@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import type { AgentCheckpoint } from "./agent-checkpoint.js";
 import { restoreAgentCheckpoint } from "./agent-restore.js";
-import { AgentBoxClient } from "./agentbox-client.js";
+import { RekilnClient } from "./rekiln-client.js";
 import { verifyWorkspaceCandidate, type CandidateVerification } from "./candidate-verifier.js";
 
 export interface ScriptedCandidate {
@@ -28,7 +28,7 @@ export interface CandidateExperiment {
 // Scripted candidates exercise orchestration without making model requests.
 // Every candidate is evaluated against the same fixed version-3 verifier.
 export async function runCandidateExperiment(
-  client: AgentBoxClient,
+  client: RekilnClient,
   baseline: AgentCheckpoint,
   candidates: readonly ScriptedCandidate[],
 ): Promise<CandidateExperiment> {

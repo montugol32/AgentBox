@@ -16,6 +16,7 @@ __pycache__/
 
 # Local Go build outputs
 /bin/
+/rekiln-server
 /agentbox-server
 /sandbox-demo
 /checkpoint-demo

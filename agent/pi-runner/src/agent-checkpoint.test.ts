@@ -10,12 +10,12 @@ import {
 } from "@earendil-works/pi-coding-agent";
 
 import { captureAgentCheckpoint } from "./agent-checkpoint.js";
-import { AgentBoxClient, AgentBoxHttpError } from "./agentbox-client.js";
+import { RekilnClient, RekilnHttpError } from "./rekiln-client.js";
 
 const sandboxId = "a".repeat(64);
 const checkpointId = "b".repeat(64);
 
-class CheckpointClient extends AgentBoxClient {
+class CheckpointClient extends RekilnClient {
   readonly calls: string[] = [];
   onCheckpoint: () => Promise<string> = async () => checkpointId;
 
@@ -26,7 +26,7 @@ class CheckpointClient extends AgentBoxClient {
 }
 
 async function persistentManager(t: TestContext): Promise<SessionManager> {
-  const directory = await mkdtemp(join(tmpdir(), "agentbox-capture-test-"));
+  const directory = await mkdtemp(join(tmpdir(), "rekiln-capture-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const manager = SessionManager.create(directory, join(directory, "sessions"));
   manager.appendMessage({
@@ -124,7 +124,7 @@ test("missing transcript file prevents workspace checkpoint creation", async (t)
 
 test("checkpoint request failures propagate unchanged", async (t) => {
   for (const failure of [
-    new AgentBoxHttpError(503, "Docker unavailable"),
+    new RekilnHttpError(503, "Docker unavailable"),
     new DOMException("Request aborted", "AbortError"),
   ]) {
     await t.test(failure.name, async (t) => {

@@ -1,8 +1,8 @@
-# AgentBox
+# Rekiln
 
-Container-backed execution and recoverable workspaces for AI agents.
+Recoverable workspaces for AI agents.
 
-AgentBox provides a Go HTTP API for running commands, preserving workspace state,
+Rekiln provides a Go HTTP API for running commands, preserving workspace state,
 and restoring work into fresh Docker containers. Applications and agents can use
 it to build, test, and repair software with the toolchains installed in the
 sandbox image.
@@ -29,8 +29,8 @@ Requires Go 1.25.6 or a compatible newer version, Docker Engine, and GNU Make.
 Clone the repository, then run with Docker accessible to your user:
 
 ```bash
-git clone https://github.com/montugol32/AgentBox.git
-cd AgentBox
+git clone https://github.com/montugol32/rekiln.git Rekiln
+cd Rekiln
 make image
 make server
 ```
@@ -81,9 +81,9 @@ formats, cleanup, and error handling.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `AGENTBOX_MAX_EXECUTIONS` | `2` | Maximum concurrent command executions |
-| `AGENTBOX_MAX_SANDBOXES` | `10` | Managed container budget, including warm inventory |
-| `AGENTBOX_WARM_POOL_SIZE` | `0` | Target number of ready, unused containers |
+| `REKILN_MAX_EXECUTIONS` | `2` | Maximum concurrent command executions |
+| `REKILN_MAX_SANDBOXES` | `10` | Managed container budget, including warm inventory |
+| `REKILN_WARM_POOL_SIZE` | `0` | Target number of ready, unused containers |
 
 Settings are read at startup. See [operations](docs/operations.md) for validation,
 capacity accounting, warm-pool behavior, and shutdown.
@@ -112,10 +112,11 @@ these checks on pushes and pull requests. See [CONTRIBUTING.md](CONTRIBUTING.md)
 | [Demos and experiments](docs/experiments.md) | Repair workflows, Gemini setup, branching, and benchmarks |
 | [Verified repair example](docs/examples/verified-repair/README.md) | Saved source, patch, trusted harness, and verification results |
 | [Development](docs/development.md) | Tests, cancellation coverage, and the vendored dependency patch |
+| [Migration](docs/migration.md) | New names and compatibility for existing AgentBox installations |
 
 ## Current limitations
 
-AgentBox is an experimental service for trusted local use. The API has no
+Rekiln is an experimental service for trusted local use. The API has no
 authentication, and containers share the host kernel. Run one server per Docker
 daemon; admission is not coordinated across independent creators.
 

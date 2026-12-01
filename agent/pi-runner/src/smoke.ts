@@ -1,6 +1,6 @@
-import { AgentBoxClient } from "./agentbox-client.js";
+import { RekilnClient } from "./rekiln-client.js";
 
-const client = new AgentBoxClient();
+const client = new RekilnClient();
 const id = await client.create();
 
 console.log("Created:", id);
@@ -21,7 +21,7 @@ try {
   }
 
   console.log(result);
-  console.log("PASS: TypeScript client executes through AgentBox");
+  console.log("PASS: TypeScript client executes through Rekiln");
 } finally {
   await client.remove(id);
   console.log("Sandbox cleanup completed");

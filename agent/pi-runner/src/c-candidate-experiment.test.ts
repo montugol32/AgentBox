@@ -5,7 +5,7 @@ import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
 import type { AgentCheckpoint } from "./agent-checkpoint.js";
-import { AgentBoxClient, type ExecResult } from "./agentbox-client.js";
+import { RekilnClient, type ExecResult } from "./rekiln-client.js";
 import { runCRepairExperiment } from "./c-candidate-experiment.js";
 import {
   BROKEN_SOURCE, WRONG_CANDIDATE, CORRECT_CANDIDATE, EXPECTED_TEST_OUTPUT, TRUSTED_VERIFIER,
@@ -14,7 +14,7 @@ import {
 const baselineId = "b".repeat(64);
 const candidates = [{ name: "A", source: WRONG_CANDIDATE }, { name: "B", source: CORRECT_CANDIDATE }];
 
-class CExperimentClient extends AgentBoxClient {
+class CExperimentClient extends RekilnClient {
   readonly snapshots = new Map([[baselineId, BROKEN_SOURCE]]);
   readonly active = new Map<string, { source: string; checkpoint: string; harness: boolean }>();
   readonly restored: Array<{ checkpoint: string; id: string }> = [];
@@ -56,13 +56,13 @@ class CExperimentClient extends AgentBoxClient {
       if (this.fault === "verification") throw this.failure;
     } else if (argv[0] === "cc") {
       assert.equal(workspace.harness, true);
-      assert.ok(argv.includes("/tmp/agentbox-verifier.c"));
+      assert.ok(argv.includes("/tmp/rekiln-verifier.c"));
       if (workspace.source === "invalid C") {
         result.exit_code = 1;
         result.stderr = "syntax error";
       }
     } else {
-      assert.deepEqual(argv, ["/tmp/agentbox-check"]);
+      assert.deepEqual(argv, ["/tmp/rekiln-check"]);
       result.stdout = workspace.source === CORRECT_CANDIDATE ? EXPECTED_TEST_OUTPUT : "FAIL\n";
       result.exit_code = workspace.source === CORRECT_CANDIDATE ? 0 : 1;
     }
@@ -85,7 +85,7 @@ class CExperimentClient extends AgentBoxClient {
 }
 
 async function fixture(t: TestContext) {
-  const directory = await mkdtemp(join(tmpdir(), "agentbox-c-experiment-test-"));
+  const directory = await mkdtemp(join(tmpdir(), "rekiln-c-experiment-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const manager = SessionManager.create(directory, join(directory, "sessions"));
   const leafId = manager.appendMessage({ role: "user", content: "Repair add.c.", timestamp: Date.now() });

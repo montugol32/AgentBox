@@ -1,4 +1,4 @@
-import { AgentBoxClient } from "./agentbox-client.js";
+import { RekilnClient } from "./rekiln-client.js";
 import { checkBranchIsolation } from "./branch-isolation.js";
 import { loadAgentCheckpoint } from "./checkpoint-reference.js";
 
@@ -8,5 +8,5 @@ if (args.length !== 1 || !args[0]?.trim()) {
 }
 
 const checkpoint = await loadAgentCheckpoint(args[0]);
-await checkBranchIsolation(new AgentBoxClient(), checkpoint);
+await checkBranchIsolation(new RekilnClient(), checkpoint);
 console.log("PASS: independent workspace and conversation branches; cleanup completed");

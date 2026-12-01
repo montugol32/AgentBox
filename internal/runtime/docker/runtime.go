@@ -36,7 +36,7 @@ func (r *Runtime) Create(ctx context.Context) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	name := "agentbox-" + rand.Text()
+	name := "rekiln-" + rand.Text()
 	if err := r.reserveCapacity(name); err != nil {
 		return "", err
 	}
@@ -49,12 +49,13 @@ func (r *Runtime) Create(ctx context.Context) (string, error) {
 	created, err := r.cli.ContainerCreate(ctx, client.ContainerCreateOptions{
 		Name: name,
 		Config: &container.Config{
-			Image:      "agentbox-c:dev",
+			Image:      "rekiln-c:dev",
 			Cmd:        []string{"sleep", "600"},
 			User:       "65534:65534",
 			WorkingDir: "/workspace",
 			Labels: map[string]string{
-				"agentbox.managed": "true",
+				managedLabel:       "true",
+				legacyManagedLabel: "true",
 			},
 		},
 		HostConfig: &container.HostConfig{

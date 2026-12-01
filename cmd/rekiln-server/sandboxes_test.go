@@ -10,8 +10,8 @@ import (
 	"slices"
 	"testing"
 
-	"example.com/agentbox/internal/admission"
-	dockerruntime "example.com/agentbox/internal/runtime/docker"
+	"github.com/montugol32/rekiln/internal/admission"
+	dockerruntime "github.com/montugol32/rekiln/internal/runtime/docker"
 )
 
 const testSandboxID = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
@@ -143,6 +143,9 @@ func TestCreateSandbox(t *testing.T) {
 
 			if tt.wantStatus == http.StatusCreated {
 				if got := recorder.Header().Get("X-AgentBox-Allocation-Source"); got != "cold" {
+					t.Errorf("legacy allocation source = %q, want cold", got)
+				}
+				if got := recorder.Header().Get("X-Rekiln-Allocation-Source"); got != "cold" {
 					t.Errorf("allocation source = %q, want cold with pool disabled", got)
 				}
 				if got := recorder.Header().Get("Content-Type"); got != "application/json" {

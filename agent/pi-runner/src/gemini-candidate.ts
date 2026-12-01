@@ -71,7 +71,7 @@ export async function generateGeminiCandidate(
         cwd: runnerDirectory,
         env: {
           ...process.env,
-          AGENTBOX_RUN_DIRECTORY: directory,
+          REKILN_RUN_DIRECTORY: directory,
         },
         stdio: ["ignore", stdout.fd, stderr.fd],
         shell: false,

@@ -1,7 +1,7 @@
 import { access } from "node:fs/promises";
 import type { AgentSession } from "@earendil-works/pi-coding-agent";
 
-import { AgentBoxClient } from "./agentbox-client.js";
+import { RekilnClient } from "./rekiln-client.js";
 
 export interface AgentCheckpoint {
   schemaVersion: 1;
@@ -15,7 +15,7 @@ export interface AgentCheckpoint {
 
 // The caller must prevent new prompts and workspace mutations until capture ends.
 export async function captureAgentCheckpoint(
-  client: AgentBoxClient,
+  client: RekilnClient,
   sandboxId: string,
   session: AgentSession,
 ): Promise<AgentCheckpoint> {

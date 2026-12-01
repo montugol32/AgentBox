@@ -1,8 +1,11 @@
-# Running AgentBox
+# Running Rekiln
 
 [Project overview](../README.md)
 
 Commands assume the repository root unless a different working directory is shown.
+
+For an existing AgentBox installation, see the [migration guide](migration.md).
+Legacy configuration and container ownership labels remain supported.
 
 ## Prerequisites
 
@@ -15,18 +18,18 @@ Commands assume the repository root unless a different working directory is show
 
 ## Runtime images and language support
 
-AgentBox executes command argument arrays inside a container. The container
+Rekiln executes command argument arrays inside a container. The container
 image supplies the language runtime, compiler, build system, and dependencies.
 The bundled image is a C toolchain used by the included repair experiments;
 the execution API does not depend on C.
 
-The runtime currently creates containers from the local tag `agentbox-c:dev`.
+The runtime currently creates containers from the local tag `rekiln-c:dev`.
 There is no per-request image selection or image environment setting. To use
 another toolchain, build a compatible image under that tag before starting
 the server. For example, this image provides Python:
 
 ```bash
-docker build -t agentbox-c:dev - <<'DOCKERFILE'
+docker build -t rekiln-c:dev - <<'DOCKERFILE'
 FROM alpine:3.22
 
 RUN apk add --no-cache python3 \
@@ -68,7 +71,7 @@ Run these commands from the project root.
 Build the sandbox image:
 
 ```bash
-docker build -t agentbox-c:dev images/c
+docker build -t rekiln-c:dev images/c
 ```
 
 Install and check the TypeScript runner:
@@ -83,13 +86,13 @@ cd ../..
 Start the API server in one terminal:
 
 ```bash
-go run ./cmd/agentbox-server
+go run ./cmd/rekiln-server
 ```
 
 To change the execution limit, set it when starting the server:
 
 ```bash
-AGENTBOX_MAX_EXECUTIONS=4 go run ./cmd/agentbox-server
+REKILN_MAX_EXECUTIONS=4 go run ./cmd/rekiln-server
 ```
 
 The server reads this setting once at startup. An unset variable defaults
@@ -103,11 +106,11 @@ Deletion uses the sandbox gate without acquiring an execution slot.
 Enable the optional warm pool:
 
 ```bash
-AGENTBOX_WARM_POOL_SIZE=2 go run -mod=vendor ./cmd/agentbox-server
+REKILN_WARM_POOL_SIZE=2 go run -mod=vendor ./cmd/rekiln-server
 ```
 
-`AGENTBOX_WARM_POOL_SIZE` defaults to `0` (disabled) and must be a
-nonnegative integer. `AGENTBOX_MAX_SANDBOXES` defaults to `10` and must be a
+`REKILN_WARM_POOL_SIZE` defaults to `0` (disabled) and must be a
+nonnegative integer. `REKILN_MAX_SANDBOXES` defaults to `10` and must be a
 positive integer. Startup rejects a warm-pool size larger than this setting
 before initializing checkpoint storage or connecting to Docker. Equal values
 are allowed, but leave no free space for restorations while all slots are
@@ -129,7 +132,7 @@ closes. Containers already handed out are outside idle-pool cleanup.
 Configure the budget when starting the server:
 
 ```bash
-AGENTBOX_MAX_SANDBOXES=10 AGENTBOX_WARM_POOL_SIZE=2 make server
+REKILN_MAX_SANDBOXES=10 REKILN_WARM_POOL_SIZE=2 make server
 ```
 
 Reservations cover container creation in progress, idle warm containers,
@@ -143,10 +146,10 @@ commands. Warm-pool refill pauses at the budget and retries on subsequent
 worker passes; initial warming may therefore leave a partially filled pool.
 
 Startup first performs stale-created recovery, then adopts all remaining
-`agentbox.managed=true` containers, including stopped containers. If inventory
+`rekiln.managed=true` containers, including stopped containers. If inventory
 already exceeds the configured limit, the server starts so callers can delete
 existing sandboxes, but admits no new containers until usage falls below the
-limit. Run one AgentBox server per Docker daemon and avoid creating managed
+limit. Run one Rekiln server per Docker daemon and avoid creating managed
 containers outside it; admission is not coordinated across server processes.
 
 A reservation is released only on confirmed deletion or a Docker not-found
@@ -169,14 +172,14 @@ This conservative behavior may reduce availability during Docker failures.
 To exercise the limit without Gemini, first check existing inventory:
 
 ```bash
-docker ps -a --filter label=agentbox.managed=true
+docker ps -a --filter label=rekiln.managed=true
 ```
 
 With no existing managed containers, start a server with two slots and no
 warm pool:
 
 ```bash
-AGENTBOX_MAX_SANDBOXES=2 AGENTBOX_WARM_POOL_SIZE=0 make server
+REKILN_MAX_SANDBOXES=2 REKILN_WARM_POOL_SIZE=0 make server
 ```
 
 In another terminal:

@@ -7,7 +7,7 @@ import { notify, waitForSignal } from "./runner-network.mjs";
 const originalMkdtemp = fs.mkdtemp.bind(fs);
 fs.mkdtemp = async (...args) => {
   if (String(args[0]).endsWith("gemini-experiment-")) {
-    args[0] = join(process.env.AGENTBOX_TEST_ARTIFACTS_PARENT, "experiment-");
+    args[0] = join(process.env.REKILN_TEST_ARTIFACTS_PARENT, "experiment-");
     const result = await originalMkdtemp(...args);
     notify({ type: "experiment-directory", path: result });
     return result;
@@ -19,7 +19,7 @@ const originalRename = fs.rename.bind(fs);
 let pausedReport = false;
 fs.rename = async (...args) => {
   const result = await originalRename(...args);
-  if (!pausedReport && process.env.AGENTBOX_TEST_PAUSE === "report-publication" &&
+  if (!pausedReport && process.env.REKILN_TEST_PAUSE === "report-publication" &&
       String(args[1]).endsWith("/report.json")) {
     pausedReport = true;
     notify({ type: "report-published" });

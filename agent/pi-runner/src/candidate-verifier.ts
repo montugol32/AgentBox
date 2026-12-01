@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 
-import { AgentBoxClient, type ExecResult } from "./agentbox-client.js";
+import { RekilnClient, type ExecResult } from "./rekiln-client.js";
 
 export interface CandidateVerification {
   workspaceCheckpointId: string;
@@ -11,7 +11,7 @@ export interface CandidateVerification {
 // Fixed expectation for the version-3 continuation demo, supplied by the
 // verifier rather than the agent.
 export async function verifyWorkspaceCandidate(
-  client: AgentBoxClient,
+  client: RekilnClient,
   workspaceCheckpointId: string,
 ): Promise<CandidateVerification> {
   const sandboxId = await client.restore(workspaceCheckpointId);

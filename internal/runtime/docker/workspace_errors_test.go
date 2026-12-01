@@ -15,7 +15,7 @@ import (
 	"github.com/moby/moby/client"
 )
 
-const ownedWorkspaceInspection = `{"Id":"canonical-id","Config":{"Labels":{"agentbox.managed":"true"}}}`
+const ownedWorkspaceInspection = `{"Id":"canonical-id","Config":{"Labels":{"rekiln.managed":"true"}}}`
 
 func workspaceTestRuntime(t *testing.T, transport workspaceTransport) *Runtime {
 	t.Helper()
@@ -70,7 +70,7 @@ func TestExportWorkspaceOwnershipRejection(t *testing.T) {
 		wantMissing bool
 	}{
 		{name: "missing container", status: 404, inspection: `{"message":"not found"}`, wantMissing: true},
-		{name: "unmanaged container", status: 200, inspection: `{"Id":"canonical-id","Config":{"Labels":{"agentbox.managed":"false"}}}`, wantMissing: true},
+		{name: "unmanaged container", status: 200, inspection: `{"Id":"canonical-id","Config":{"Labels":{"rekiln.managed":"false"}}}`, wantMissing: true},
 		{name: "missing managed label", status: 200, inspection: `{"Id":"canonical-id","Config":{"Labels":{}}}`, wantMissing: true},
 		{name: "missing config", status: 200, inspection: `{"Id":"canonical-id","Config":null}`, wantMissing: true},
 		{name: "inspection failure", status: 500, inspection: `{"message":"Docker failed"}`},

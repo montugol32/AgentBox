@@ -112,7 +112,7 @@ test("uncanceled runner completes a fake model tool turn, publishes a reference,
   const result = await runRunnerScenario(t, {});
   assert.equal(result.signal, null);
   assert.equal(result.code, 0, result.stderr);
-  assert.ok(result.stdout.includes("PASS: Gemini executed through AgentBox"));
+  assert.ok(result.stdout.includes("PASS: Gemini executed through Rekiln"));
   assert.ok(result.stdout.includes("Sandbox cleanup completed"));
   assert.deepEqual(result.requests, ["POST /sandboxes", `POST /sandboxes/${sandboxId}/exec`,
     `POST /sandboxes/${sandboxId}/checkpoints`, `DELETE /sandboxes/${sandboxId}`]);

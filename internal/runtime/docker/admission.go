@@ -9,9 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"example.com/agentbox/internal/admission"
 	"github.com/containerd/errdefs"
-	"github.com/moby/moby/client"
+	"github.com/montugol32/rekiln/internal/admission"
 )
 
 type containerCapacity struct {
@@ -31,10 +30,7 @@ func (r *Runtime) ConfigureAdmission(ctx context.Context, limit int) error {
 	if r.capacity != nil {
 		return fmt.Errorf("sandbox admission is already configured")
 	}
-	listed, err := r.cli.ContainerList(ctx, client.ContainerListOptions{
-		All:     true,
-		Filters: make(client.Filters).Add("label", "agentbox.managed=true"),
-	})
+	listed, err := r.listManagedContainers(ctx, "")
 	if err != nil {
 		return fmt.Errorf("list managed sandbox inventory: %w", err)
 	}
@@ -42,8 +38,8 @@ func (r *Runtime) ConfigureAdmission(ctx context.Context, limit int) error {
 		return err
 	}
 	ids := make(map[string]bool)
-	for _, item := range listed.Items {
-		if item.Labels["agentbox.managed"] == "true" {
+	for _, item := range listed {
+		if managedContainer(item.Labels) {
 			if item.ID == "" {
 				return fmt.Errorf("managed sandbox inventory contains an empty ID")
 			}

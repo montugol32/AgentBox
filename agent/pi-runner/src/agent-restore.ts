@@ -2,7 +2,7 @@ import { access } from "node:fs/promises";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
 
 import type { AgentCheckpoint } from "./agent-checkpoint.js";
-import { AgentBoxClient } from "./agentbox-client.js";
+import { RekilnClient } from "./rekiln-client.js";
 
 export interface RestoredAgentCheckpoint {
   sandboxId: string;
@@ -11,7 +11,7 @@ export interface RestoredAgentCheckpoint {
 
 // Only use checkpoint references produced by trusted local orchestration.
 export async function restoreAgentCheckpoint(
-  client: AgentBoxClient,
+  client: RekilnClient,
   checkpoint: AgentCheckpoint,
   cwd = process.cwd(),
 ): Promise<RestoredAgentCheckpoint> {

@@ -20,7 +20,7 @@ func TestValidSandboxID(t *testing.T) {
 		{name: "uppercase", id: strings.ToUpper(testSandboxID)},
 		{name: "nonhex letter", id: strings.Repeat("a", 63) + "g"},
 		{name: "space", id: strings.Repeat("a", 63) + " "},
-		{name: "container name", id: "agentbox-example"},
+		{name: "container name", id: "rekiln-example"},
 	}
 
 	for _, tt := range tests {

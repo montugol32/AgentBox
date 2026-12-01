@@ -19,14 +19,7 @@ func (r *Runtime) RecoverCreated(
 		return nil, fmt.Errorf("recovery minimum age must be positive")
 	}
 
-	filters := make(client.Filters).
-		Add("label", "agentbox.managed=true").
-		Add("status", "created")
-
-	listed, err := r.cli.ContainerList(ctx, client.ContainerListOptions{
-		All:     true,
-		Filters: filters,
-	})
+	listed, err := r.listManagedContainers(ctx, "created")
 	if err != nil {
 		return nil, fmt.Errorf("list recovery candidates: %w", err)
 	}
@@ -35,9 +28,9 @@ func (r *Runtime) RecoverCreated(
 	var removed []string
 	var recoveryErr error
 
-	for _, candidate := range listed.Items {
+	for _, candidate := range listed {
 		// Check the eligibility conditions explicitly.
-		if candidate.Labels["agentbox.managed"] != "true" ||
+		if !managedContainer(candidate.Labels) ||
 			candidate.State != container.StateCreated ||
 			candidate.Created <= 0 ||
 			!time.Unix(candidate.Created, 0).Before(cutoff) {

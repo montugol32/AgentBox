@@ -1,4 +1,4 @@
-# AgentBox — Engineering Plan, High-Level Design (HLD) and Low-Level Design (LLD)
+# Rekiln — Engineering Plan, High-Level Design (HLD) and Low-Level Design (LLD)
 
 > **Status:** Proposed design / implementation plan  
 > **Version:** 1.0  
@@ -36,15 +36,15 @@
 
 ## 1. Executive summary
 
-**AgentBox** is a reusable execution runtime in which autonomous AI agents can run commands, inspect and modify files, compile and test programs, recover from failed experiments, and explore multiple approaches in independent isolated environments.
+**Rekiln** is a reusable execution runtime in which autonomous AI agents can run commands, inspect and modify files, compile and test programs, recover from failed experiments, and explore multiple approaches in independent isolated environments.
 
-AgentBox **is not an agent framework**. It exposes an execution API usable by Pi, a custom agent, a script, a test client or another framework. Pi is the **initial reference agent**, not a dependency of the sandbox core.
+Rekiln **is not an agent framework**. It exposes an execution API usable by Pi, a custom agent, a script, a test client or another framework. Pi is the **initial reference agent**, not a dependency of the sandbox core.
 
 ### The five project phases
 
 | Phase | Capability | Outcome |
 |---|---|---|
-| **1** | Basic Docker sandbox + Pi integration | Agent fixes broken repository through AgentBox APIs |
+| **1** | Basic Docker sandbox + Pi integration | Agent fixes broken repository through Rekiln APIs |
 | **2** | Resource and security isolation | Bounded CPU, memory, PIDs, timeouts and network exposure |
 | **3** | Warm sandbox pool + scheduler | Concurrent jobs; measured cold/warm startup and queueing |
 | **4** | Workspace checkpoint + rollback | Agent safely experiments, restores files and continues consistently |
@@ -62,7 +62,7 @@ User: "Optimize this C++ implementation without changing its results."
                            ▼
                       Pi / Agent
                            │
-                      AgentBox API
+                      Rekiln API
                            │
                    checkpoint base
                            │
@@ -98,7 +98,7 @@ User: "Optimize this C++ implementation without changing its results."
 
 **F6 — State.** Save a consistent, identifiable workspace checkpoint; restore one and branch it into multiple independent workspaces.
 
-**F7 — Agent independence.** Pi integration depends on AgentBox's public API only. Removing Pi must not change the Go runtime.
+**F7 — Agent independence.** Pi integration depends on Rekiln's public API only. Removing Pi must not change the Go runtime.
 
 **F8 — Verification.** Run the same test and benchmark protocol across independent candidate branches; return evidence with the selection.
 
@@ -108,7 +108,7 @@ User: "Optimize this C++ implementation without changing its results."
 |---|---|---|
 | Safety | Sandbox commands cannot obtain Docker socket/host root intentionally | Configuration inspection + adversarial tests |
 | Correctness | Tool errors, timeouts and cancellations are distinguishable | Integration + fault-injection tests |
-| Performance | Long-lived per-task sandbox; avoid container recreate per tool | Native vs Docker vs AgentBox microbenchmarks |
+| Performance | Long-lived per-task sandbox; avoid container recreate per tool | Native vs Docker vs Rekiln microbenchmarks |
 | Boundedness | Queue, output, logs, execution duration and concurrency capped | Saturation and overload tests |
 | Reliability | Orphaned containers/jobs found and reconciled after restart | Crash/restart tests |
 | Reproducibility | Image digest, repository commit and test settings recorded | Replay same test scenario |
@@ -117,7 +117,7 @@ User: "Optimize this C++ implementation without changing its results."
 
 ### 2.3 Initial assumptions and explicit limits
 
-- **Deployment:** single trusted development host (Linux or WSL2 with Docker); one worker and one AgentBox server initially.
+- **Deployment:** single trusted development host (Linux or WSL2 with Docker); one worker and one Rekiln server initially.
 - **Trust model:** agent-generated code and repositories are **untrusted**; the API caller is trusted during the local prototype. Real multi-tenant exposure requires authentication, authorization, strong isolation and hardening not delivered by Phase 1.
 - **Filesystem state:** Phase 4 checkpoints are **workspace checkpoints**, not snapshots of arbitrary process memory or all Docker filesystem layers.
 - **Long-running processes:** background services are outside the early contract; command execution targets bounded, foreground, non-interactive jobs.
@@ -142,7 +142,7 @@ User: "Optimize this C++ implementation without changing its results."
 | **ADR-09** | Git plus complete workspace archive for initial snapshots | Git alone misses untracked/ignored files; snapshots must state exactly what they preserve |
 | **ADR-10** | One mutating operation at a time per sandbox | Consistent files, reliable checkpoint boundaries and simpler cancellation |
 | **ADR-11** | Leases with tokens and generation counters | Prevent expired/reassigned clients from mutating a sandbox |
-| **ADR-12** | No external plugins/extensions in Pi runner by default | Avoid expanding trusted runner authority beyond AgentBox tools |
+| **ADR-12** | No external plugins/extensions in Pi runner by default | Avoid expanding trusted runner authority beyond Rekiln tools |
 
 **Latency first principles.** A representative sequential task obeys approximately:
 
@@ -152,7 +152,7 @@ L = T_{\mathrm{allocation}} + T_{\mathrm{LLM}} +
 +T_{\mathrm{finalize}}
 \]
 
-where \(L\) is end-to-end latency, \(N\) is tool-call count, \(T_{\mathrm{allocation}}\) is startup/acquisition time, \(T_{\mathrm{LLM}}\) is cumulative model time, \(T_{\mathrm{RPC},i}\) is AgentBox overhead for call \(i\), \(T_{\mathrm{execution},i}\) is actual work, and \(T_{\mathrm{finalize}}\) is artifact handling/cleanup. Reduce **repeated** overhead and measure first; a faster RPC cannot compensate for unnecessary model/tool iterations.
+where \(L\) is end-to-end latency, \(N\) is tool-call count, \(T_{\mathrm{allocation}}\) is startup/acquisition time, \(T_{\mathrm{LLM}}\) is cumulative model time, \(T_{\mathrm{RPC},i}\) is Rekiln overhead for call \(i\), \(T_{\mathrm{execution},i}\) is actual work, and \(T_{\mathrm{finalize}}\) is artifact handling/cleanup. Reduce **repeated** overhead and measure first; a faster RPC cannot compensate for unnecessary model/tool iterations.
 
 ---
 
@@ -163,7 +163,7 @@ where \(L\) is end-to-end latency, \(N\) is tool-call count, \(T_{\mathrm{alloca
 ```mermaid
 flowchart TB
   U[CLI / demo UI / tests] --> A[Pi Agent Runner - TypeScript]
-  U --> API[AgentBox API - Go]
+  U --> API[Rekiln API - Go]
   A -->|HTTP: custom tools only| API
   API --> CTRL[Sandbox Manager + Policy + Lease]
   CTRL --> SCH[Scheduler and bounded queue]
@@ -187,8 +187,8 @@ flowchart TB
 
 **Trust boundaries:**
 
-1. Agent runner -> AgentBox API: authenticated and scoped to one lease for each call (local MVP may use a development token; do not treat this as production authentication).
-2. AgentBox worker -> Docker daemon: trusted host-level privilege; the socket **never** enters user containers or Pi's runner.
+1. Agent runner -> Rekiln API: authenticated and scoped to one lease for each call (local MVP may use a development token; do not treat this as production authentication).
+2. Rekiln worker -> Docker daemon: trusted host-level privilege; the socket **never** enters user containers or Pi's runner.
 3. Worker -> execution sandbox: untrusted command and filesystem; Linux namespace/cgroup/security policy boundary.
 4. Snapshot store -> sandbox: workspace content is untrusted; restoring it never grants control-plane privileges.
 
@@ -199,7 +199,7 @@ LOCAL MVP — ONE MACHINE                  LATER, SAME CONTRACTS
 ┌───────────────────────────────┐        ┌──────────────────────────────┐
 │ CLI                           │        │ API / scheduler             │
 │ Pi process (unprivileged)     │        │   │                          │
-│ AgentBox Go server            │        │   └── worker RPC            │
+│ Rekiln Go server            │        │   └── worker RPC            │
 │ ├── scheduler                 │        └──────────────────────────────┘
 │ ├── SQLite                    │                       │
 │ ├── worker module             │        ┌──────────────┴──────────────┐
@@ -216,7 +216,7 @@ The **conceptual boundaries** are established immediately. An inter-worker netwo
 | Component | Owns | Must **not** own |
 |---|---|---|
 | Pi runner | Prompts, model requests, agent session, tool selection | Docker, leases, sandbox permissions |
-| AgentBox API | Routing, request validation, status, API errors | Executing untrusted code in API process |
+| Rekiln API | Routing, request validation, status, API errors | Executing untrusted code in API process |
 | Manager | Lifecycle orchestration and durable metadata | LLM provider specifics |
 | Scheduler | Waiting tasks, admission and reservation | Running commands |
 | Worker | Docker calls, exec/file primitives, cleanup | Agent planning or branch scoring |
@@ -234,7 +234,7 @@ The **conceptual boundaries** are established immediately. An inter-worker netwo
 sequenceDiagram
   actor User
   participant Pi as Pi Runner
-  participant API as AgentBox API
+  participant API as Rekiln API
   participant M as Manager
   participant W as Docker Worker
   participant D as Sandbox
@@ -367,7 +367,7 @@ type Runtime interface {
 }
 ```
 
-`Runtime` is an AgentBox-owned interface. `DockerRuntime` is one implementation. `FakeRuntime` supports deterministic unit tests.
+`Runtime` is an Rekiln-owned interface. `DockerRuntime` is one implementation. `FakeRuntime` supports deterministic unit tests.
 
 ### 6.2 Internal modules
 
@@ -416,7 +416,7 @@ Manager.Exec(id, lease, argv)
   -> return bounded stdout/stderr
 ```
 
-Design invariant: **Docker-specific object names and IDs never become the public identity of a sandbox.** Use AgentBox IDs (e.g. `sbx_...`) and store Docker IDs internally. Label containers with `agentbox.managed=true`, `agentbox.sandbox_id=...`, and `agentbox.generation=...` to support reconciliation.
+Design invariant: **Docker-specific object names and IDs never become the public identity of a sandbox.** Use Rekiln IDs (e.g. `sbx_...`) and store Docker IDs internally. Label containers with `rekiln.managed=true`, `rekiln.sandbox_id=...`, and `rekiln.generation=...` to support reconciliation.
 
 ---
 
@@ -431,7 +431,7 @@ POST /v1/sandboxes
 Content-Type: application/json
 
 {
-  "image": "agentbox-cpp@sha256:<approved-digest>",
+  "image": "rekiln-cpp@sha256:<approved-digest>",
   "resources": { "cpu_millis": 1000, "memory_mb": 1024, "pids": 128 },
   "network": "none",
   "ttl_seconds": 1800
@@ -668,8 +668,8 @@ Additional tables later: `idempotency_keys`, `task_events`, `experiment_results`
 ### 8.3 Artifact layout (example)
 
 ```text
-.agentbox-state/
-  agentbox.db
+.rekiln-state/
+  rekiln.db
   artifacts/sha256/ab/cd/<digest>
   snapshots/<checkpoint-id>/manifest.json
   task-logs/<task-id>/<exec-id>.jsonl
@@ -685,7 +685,7 @@ Private directory permissions (`0700`) and atomic rename for completed blobs. Im
 ### 9.1 Docker provisioning sequence
 
 1. Validate requested image against **allowlisted immutable digest** and bounded resource class.
-2. Reserve a workspace directory/volume owned by AgentBox; never mount arbitrary caller-provided host paths.
+2. Reserve a workspace directory/volume owned by Rekiln; never mount arbitrary caller-provided host paths.
 3. Create container with restricted security configuration and a long-lived passive PID 1 (e.g. an init/wait process) so future commands use Docker exec.
 4. Apply `CPUQuota/CPUPeriod` or `NanoCPUs`, memory hard limit, PIDs limit and optional cpuset. A CPU quota such as 1 CPU worth of time **does not pin execution to one physical core**.
 5. Set working directory `/workspace`, read-only base filesystem where feasible, writable workspace, limited `/tmp` (tmpfs), non-root UID/GID, no privileges, dropped capabilities, security profile, `network=none`.
@@ -766,7 +766,7 @@ Assume an agent or repository can attempt to:
 
 **Network restriction nuance:** `network=none` is straightforward; a selective external host allowlist is substantially harder (DNS, redirects, IP changes, IPv6, proxies) and must not be faked with application-side URL checks. Defer selective egress until it can be enforced at the network boundary.
 
-**Pi runner caution:** Pi extensions and resource loaders run in the trusted Pi process. Disable arbitrary project-discovered extensions/skills/tools and expose only explicit AgentBox remote tools. An untrusted repository must never gain execution in the runner by being treated as a trusted Pi project.
+**Pi runner caution:** Pi extensions and resource loaders run in the trusted Pi process. Disable arbitrary project-discovered extensions/skills/tools and expose only explicit Rekiln remote tools. An untrusted repository must never gain execution in the runner by being treated as a trusted Pi project.
 
 ### 10.3 Security-test acceptance
 
@@ -1010,7 +1010,7 @@ Track candidate count \(B\), tool calls per branch, tokens, branch compute-secon
 
 ### 14.1 Why Pi instead of a new agent (initially)
 
-Pi handles the model/tool loop and session mechanics so AgentBox development can focus on isolation, resource scheduling and state management. The Pi integration is a **thin TypeScript adapter**. Later, a minimal custom agent can implement the same API to compare latency, tokens and task success fairly.
+Pi handles the model/tool loop and session mechanics so Rekiln development can focus on isolation, resource scheduling and state management. The Pi integration is a **thin TypeScript adapter**. Later, a minimal custom agent can implement the same API to compare latency, tokens and task success fairly.
 
 At the time of writing, Pi's SDK documents `createAgentSession`, a controllable tool set, `customTools`, session managers and resource loaders; its TypeScript package is `@earendil-works/pi-coding-agent`. **Pin a tested version** and validate exact APIs against the installed version. Do not assume internal Pi APIs are stable.
 
@@ -1018,19 +1018,19 @@ Official docs: https://pi.dev/docs/latest/sdk and https://pi.dev/docs/latest/ext
 
 ### 14.2 Pi tool adapter
 
-Expose only remote AgentBox tools:
+Expose only remote Rekiln tools:
 
 ```text
-agentbox_exec(argv, cwd, timeout_ms)
-agentbox_read(path, max_bytes)
-agentbox_write(path, content, expected_sha256?)
-agentbox_edit(path, old_text, new_text, expected_sha256?)
-agentbox_checkpoint(label)
-agentbox_restore(checkpoint_id)              # Phase 4
-agentbox_branch(checkpoint_id, strategy)      # Phase 5
+rekiln_exec(argv, cwd, timeout_ms)
+rekiln_read(path, max_bytes)
+rekiln_write(path, content, expected_sha256?)
+rekiln_edit(path, old_text, new_text, expected_sha256?)
+rekiln_checkpoint(label)
+rekiln_restore(checkpoint_id)              # Phase 4
+rekiln_branch(checkpoint_id, strategy)      # Phase 5
 ```
 
-Build `agentbox_edit` by reading and applying an exact, conflict-checked replacement (or a validated patch) **inside the sandbox**. Avoid race-prone host-side edit logic.
+Build `rekiln_edit` by reading and applying an exact, conflict-checked replacement (or a validated patch) **inside the sandbox**. Avoid race-prone host-side edit logic.
 
 **Do not enable Pi's default local `bash`, `read`, `write`, or `edit` tools for untrusted work.** Explicitly select only custom tools. Disable untrusted resource/extension discovery; supply only trusted project-agnostic instructions.
 
@@ -1041,12 +1041,12 @@ import { createAgentSession, SessionManager, defineTool } from "@earendil-works/
 import { Type } from "typebox";
 
 const remoteExec = defineTool({
-  name: "agentbox_exec",
-  label: "Execute in AgentBox",
-  description: "Execute argv inside the leased AgentBox sandbox, not on the host",
+  name: "rekiln_exec",
+  label: "Execute in Rekiln",
+  description: "Execute argv inside the leased Rekiln sandbox, not on the host",
   parameters: Type.Object({ argv: Type.Array(Type.String()) }),
   execute: async (_id, args) => {
-    const outcome = await agentboxClient.exec({ argv: args.argv });
+    const outcome = await rekilnClient.exec({ argv: args.argv });
     return {
       content: [{ type: "text", text: JSON.stringify(outcome) }],
       details: { execId: outcome.exec_id },
@@ -1062,13 +1062,13 @@ const { session } = await createAgentSession({
 });
 
 try {
-  await session.prompt("Fix failing tests using the AgentBox tools.");
+  await session.prompt("Fix failing tests using the Rekiln tools.");
 } finally {
   session.dispose();
 }
 ```
 
-`agentboxClient` above is **ours**, not part of Pi. Do not pass a host shell or mounted Docker socket to it. Verify `noTools` and resource-loader behavior with an integration test that attempts local file/tool access.
+`rekilnClient` above is **ours**, not part of Pi. Do not pass a host shell or mounted Docker socket to it. Verify `noTools` and resource-loader behavior with an integration test that attempts local file/tool access.
 
 ### 14.3 Session management for checkpoints
 
@@ -1093,7 +1093,7 @@ After Phase 3, implement an optional **minimal** custom agent only as a controll
 | Tool execution times out | Deadline + process monitor | Kill process group; if uncertain stop/destroy sandbox |
 | Client disconnects | HTTP cancellation | Async exec persists; sync exec follows configured cancellation semantics |
 | Pi process crashes | Missing runner heartbeat | Sandbox held until bounded lease expiry; task resumes only with restored session |
-| AgentBox server restarts | Startup reconciliation | Inspect labeled containers and DB states; clean or adopt matching generations |
+| Rekiln server restarts | Startup reconciliation | Inspect labeled containers and DB states; clean or adopt matching generations |
 | Lease expires during command | Time + heartbeat check | Stop admitting calls, terminate command per policy, revoke and cleanup |
 | Disk fills | Filesystem alerts/quota | Stop admissions; preserve diagnostic metadata; bounded cleanup |
 | Checkpoint writes partially | Manifest absent/invalid | Delete temp blob; checkpoint not visible as READY |
@@ -1103,7 +1103,7 @@ After Phase 3, implement an optional **minimal** custom agent only as a controll
 ### Startup reconciliation algorithm
 
 1. Read DB records in nonterminal sandbox/task states.
-2. List Docker containers labeled `agentbox.managed=true`.
+2. List Docker containers labeled `rekiln.managed=true`.
 3. Compare expected runtime ID, sandbox ID, generation and image digest.
 4. If a valid lease and policy remain, adopt the instance only after validation; otherwise revoke and destroy it.
 5. Identify orphaned labeled containers with no matching DB record; destroy safely.
@@ -1118,23 +1118,23 @@ No "exactly once" claim is made for shell command execution. Infrastructure retr
 ### 16.1 Core metrics
 
 ```text
-agentbox_sandbox_create_seconds{image,resource_class}
-agentbox_sandbox_destroy_seconds
-agentbox_sandbox_ready{resource_class}
-agentbox_sandbox_leased{resource_class}
-agentbox_sandbox_broken_total{reason}
-agentbox_queue_depth{resource_class}
-agentbox_queue_wait_seconds{resource_class}
-agentbox_exec_duration_seconds{image,command_class}
-agentbox_exec_errors_total{reason}
-agentbox_exec_output_truncated_total
-agentbox_lease_expirations_total
-agentbox_checkpoint_duration_seconds{mode}
-agentbox_checkpoint_bytes{mode}
-agentbox_restore_duration_seconds
-agentbox_branch_create_seconds
-agentbox_task_duration_seconds{result}
-agentbox_task_cancel_total
+rekiln_sandbox_create_seconds{image,resource_class}
+rekiln_sandbox_destroy_seconds
+rekiln_sandbox_ready{resource_class}
+rekiln_sandbox_leased{resource_class}
+rekiln_sandbox_broken_total{reason}
+rekiln_queue_depth{resource_class}
+rekiln_queue_wait_seconds{resource_class}
+rekiln_exec_duration_seconds{image,command_class}
+rekiln_exec_errors_total{reason}
+rekiln_exec_output_truncated_total
+rekiln_lease_expirations_total
+rekiln_checkpoint_duration_seconds{mode}
+rekiln_checkpoint_bytes{mode}
+rekiln_restore_duration_seconds
+rekiln_branch_create_seconds
+rekiln_task_duration_seconds{result}
+rekiln_task_cancel_total
 ```
 
 Avoid task IDs and sandbox IDs as Prometheus label values (high-cardinality); include them in logs/traces instead. Track CPU/memory peak from cgroups and container statistics.
@@ -1162,11 +1162,11 @@ Mask secret values and sensitive command arguments; do not log file content by d
 
 ### 16.3 Benchmark matrix
 
-| Experiment | Baseline | AgentBox variant | Questions |
+| Experiment | Baseline | Rekiln variant | Questions |
 |---|---|---|---|
-| Empty command | Host-native `true` | Docker exec; AgentBox exec | Per-call overhead |
-| File read/write | Host filesystem | AgentBox file API | RPC and safety-validation overhead |
-| Compile/test | Native container exec | AgentBox exec | Does overhead matter for real commands? |
+| Empty command | Host-native `true` | Docker exec; Rekiln exec | Per-call overhead |
+| File read/write | Host filesystem | Rekiln file API | RPC and safety-validation overhead |
+| Compile/test | Native container exec | Rekiln exec | Does overhead matter for real commands? |
 | Cold/warm | Create-on-demand | Prewarmed container | p50/p95 allocation gain vs idle cost |
 | Concurrency | 1 task | 2, 4, 8 tasks (as capacity permits) | Throughput saturation; memory pressure |
 | Queue overload | Below capacity | Above admission capacity | Bounded queue and fair cancellation |
@@ -1183,11 +1183,11 @@ uname -a
 docker version
 docker info
 
-# simple test (use an AgentBox CLI wrapper when available)
-time agentbox sandbox create --image cpp-base
-agentbox exec sbx_123 -- /bin/true
-agentbox exec sbx_123 -- ctest --test-dir build
-agentbox sandbox destroy sbx_123
+# simple test (use an Rekiln CLI wrapper when available)
+time rekiln sandbox create --image cpp-base
+rekiln exec sbx_123 -- /bin/true
+rekiln exec sbx_123 -- ctest --test-dir build
+rekiln sandbox destroy sbx_123
 ```
 
 Benchmark results should be stored as machine-readable JSON/CSV and summarized in `benchmarks/results/README.md` with hardware metadata.
@@ -1197,14 +1197,14 @@ Benchmark results should be stored as machine-readable JSON/CSV and summarized i
 ## 17. Repository layout and development workflow
 
 ```text
-agentbox/
+rekiln/
 ├── README.md
 ├── plan.md
 ├── go.mod
 ├── cmd/
-│   ├── agentbox-server/main.go
-│   ├── agentbox-cli/main.go
-│   └── agentbox-worker/main.go           # optional separate process later
+│   ├── rekiln-server/main.go
+│   ├── rekiln-cli/main.go
+│   └── rekiln-worker/main.go           # optional separate process later
 ├── internal/
 │   ├── api/
 │   ├── sandbox/
@@ -1225,7 +1225,7 @@ agentbox/
 │   └── pi-runner/
 │       ├── package.json
 │       ├── src/main.ts
-│       ├── src/agentbox-client.ts
+│       ├── src/rekiln-client.ts
 │       └── src/tools.ts
 ├── images/
 │   ├── base/Dockerfile
@@ -1265,7 +1265,7 @@ agentbox/
 |---|---|---|
 | A | Runtime, Docker adapter, file/exec safety | Runtime interface + errors |
 | B | API, state store, scheduler, warm pool | Task/lease semantics |
-| C | Pi adapter, test workloads, verifier and benchmark harness | AgentBox HTTP contract |
+| C | Pi adapter, test workloads, verifier and benchmark harness | Rekiln HTTP contract |
 
 Agree on API/error format and state transitions before parallel implementation; avoid three modules with incompatible lifecycle assumptions.
 
@@ -1275,7 +1275,7 @@ Agree on API/error format and state transitions before parallel implementation; 
 
 ### Phase 1 — Basic sandbox and reference agent
 
-**Purpose:** Prove a real agent can solve a code task only through AgentBox.
+**Purpose:** Prove a real agent can solve a code task only through Rekiln.
 
 **Work packages**
 
@@ -1294,7 +1294,7 @@ Agree on API/error format and state transitions before parallel implementation; 
 - Tests pass; returned patch includes added files.
 - Stop/destroy is idempotent; no leaked labeled containers after normal test.
 - `go test ./...` and one Docker integration suite pass.
-- Native, Docker-exec and AgentBox-exec latency baselines recorded.
+- Native, Docker-exec and Rekiln-exec latency baselines recorded.
 
 **Definition of milestone:** `make demo` produces a passing test report and Git diff from a deliberately broken sample.
 
@@ -1485,13 +1485,13 @@ These are **tracked design decisions**, not reasons to block Phase 1. Use conser
 
 ### Definition of done for the full five-phase project
 
-**AgentBox is complete for this scope when:** a user can submit a real coding task, the reference Pi agent can act only through AgentBox's isolated API, task resource use is bounded, scheduling is observable, a reproducible checkpoint can be restored with consistent agent state, and multiple independent strategies can be executed and fairly compared with the final patch and test evidence returned. All of this must work on a single development machine without building a cloud orchestration product.
+**Rekiln is complete for this scope when:** a user can submit a real coding task, the reference Pi agent can act only through Rekiln's isolated API, task resource use is bounded, scheduling is observable, a reproducible checkpoint can be restored with consistent agent state, and multiple independent strategies can be executed and fairly compared with the final patch and test evidence returned. All of this must work on a single development machine without building a cloud orchestration product.
 
 ---
 
 ## 22. References
 
-**Original project basis:** the supplied "AgentBox — AI Agent Sandbox Runtime" proposal, including its five-phase roadmap, broken C++ repository example, resource-isolation tests, warm pool, checkpoint/rollback and branching demonstration. This document refines that plan; the detailed API, lease model and separation of Pi from AgentBox are **proposed engineering decisions**, not facts claimed by the original proposal.
+**Original project basis:** the supplied "Rekiln — AI Agent Sandbox Runtime" proposal, including its five-phase roadmap, broken C++ repository example, resource-isolation tests, warm pool, checkpoint/rollback and branching demonstration. This document refines that plan; the detailed API, lease model and separation of Pi from Rekiln are **proposed engineering decisions**, not facts claimed by the original proposal.
 
 **Implementation references (verify against pinned versions):**
 
@@ -1503,4 +1503,4 @@ These are **tracked design decisions**, not reasons to block Phase 1. Use conser
 - Go Docker SDK API (current public import): https://pkg.go.dev/github.com/moby/moby/client
 - Git worktree semantics: https://git-scm.com/docs/git-worktree
 
-**Project rule:** optimize based on AgentBox benchmark data, not unverified estimates. Security restrictions must be tested at the kernel/runtime boundary rather than assumed from configuration alone.
+**Project rule:** optimize based on Rekiln benchmark data, not unverified estimates. Security restrictions must be tested at the kernel/runtime boundary rather than assumed from configuration alone.

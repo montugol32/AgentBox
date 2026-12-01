@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"time"
 
-	"example.com/agentbox/internal/checkpoint"
 	"github.com/moby/moby/client"
+	"github.com/montugol32/rekiln/internal/checkpoint"
 )
 
 func (r *Runtime) CreateFromCheckpoint(

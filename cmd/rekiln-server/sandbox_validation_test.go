@@ -13,7 +13,7 @@ func TestSandboxRoutesRejectInvalidID(t *testing.T) {
 		name string
 		id   string
 	}{
-		{name: "container name", id: "agentbox-example"},
+		{name: "container name", id: "rekiln-example"},
 		{name: "short ID", id: testSandboxID[:12]},
 		{name: "uppercase", id: strings.ToUpper(testSandboxID)},
 		{name: "nonhex letter", id: strings.Repeat("a", 63) + "g"},

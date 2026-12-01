@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { AgentBoxClient } from "./agentbox-client.js";
+import { RekilnClient } from "./rekiln-client.js";
 import { verifyWorkspaceCandidate } from "./candidate-verifier.js";
 import { loadAgentCheckpoint } from "./checkpoint-reference.js";
 
@@ -14,7 +14,7 @@ if (args.length !== 1 || !args[0]?.trim()) {
 
 const referencePath = resolve(args[0]);
 const checkpoint = await loadAgentCheckpoint(referencePath);
-const client = new AgentBoxClient();
+const client = new RekilnClient();
 
 const verification = await verifyWorkspaceCandidate(
   client,

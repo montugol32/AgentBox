@@ -13,10 +13,11 @@ import {
 } from "@earendil-works/pi-coding-agent";
 
 import {
-  AgentBoxClient,
+  RekilnClient,
   type ExecResult,
-} from "./agentbox-client.js";
-import { createExecTool } from "./agentbox-tool.js";
+} from "./rekiln-client.js";
+import { createExecTool, execToolNameForSession, type ExecToolName } from "./rekiln-tool.js";
+import { configuredRunDirectory } from "./runner-config.js";
 import { captureAgentCheckpoint } from "./agent-checkpoint.js";
 import { loadAgentCheckpoint } from "./checkpoint-reference.js";
 import { restoreAgentCheckpoint } from "./agent-restore.js";
@@ -61,7 +62,7 @@ if (!apiKey) {
 }
 
 const modelId = process.env.GEMINI_MODEL ?? "gemini-3.1-flash-lite";
-const agentDir = await mkdtemp(join(tmpdir(), "agentbox-pi-"));
+const agentDir = await mkdtemp(join(tmpdir(), "rekiln-pi-"));
 const shutdown = createRunnerShutdown();
 
 try {
@@ -70,12 +71,12 @@ try {
   );
   await mkdir(artifactsDirectory, { recursive: true });
 
-  const configuredDirectory = process.env.AGENTBOX_RUN_DIRECTORY;
+  const configuredDirectory = configuredRunDirectory();
   let runDirectory: string;
 
   if (configuredDirectory !== undefined) {
     if (!configuredDirectory.trim()) {
-      throw new Error("AGENTBOX_RUN_DIRECTORY must not be empty");
+      throw new Error("REKILN_RUN_DIRECTORY must not be empty");
     }
 
     runDirectory = resolve(configuredDirectory);
@@ -101,6 +102,7 @@ try {
     throw new Error(`Model missing from Pi catalog: google/${modelId}`);
   }
 
+  let execToolName: ExecToolName = "rekiln_exec";
   // Explicit resources: no discovered extensions, skills, or context files.
   const resourceLoader: ResourceLoader = {
     getExtensions: () => ({
@@ -113,7 +115,7 @@ try {
     getThemes: () => ({ themes: [], diagnostics: [] }),
     getAgentsFiles: () => ({ agentsFiles: [] }),
     getSystemPrompt: () =>
-      "Use agentbox_exec to perform the requested sandbox command. " +
+      `Use ${execToolName} to perform the requested sandbox command. ` +
       "Report the observed result briefly.",
     getSystemPromptSource: () => undefined,
     getAppendSystemPrompt: () => [],
@@ -123,7 +125,7 @@ try {
   };
 
   shutdown.signal.throwIfAborted();
-  const client = new AgentBoxClient();
+  const client = new RekilnClient();
   let sandboxId: string;
   let restoredManager: SessionManager | undefined;
 
@@ -151,12 +153,14 @@ try {
     // If shutdown arrived during allocation, retain its ID for cleanup.
     shutdown.signal.throwIfAborted();
     const observed: ExecResult[] = [];
+    execToolName = execToolNameForSession(restoredManager);
 
     const tool = createExecTool(client, sandboxId, (result) => {
       observed.push(result);
       console.log("Observed tool result:", result);
     },
     (repairMode || taskMode) ? 12 : 3,
+    execToolName,
     );
 
     const { session } = await createAgentSession({
@@ -166,7 +170,7 @@ try {
       modelRuntime,
       thinkingLevel: "low",
       resourceLoader,
-      tools: ["agentbox_exec"],
+      tools: [execToolName],
       customTools: [tool],
       sessionManager: restoredManager ?? SessionManager.create(
         agentDir,
@@ -204,7 +208,7 @@ try {
       const activeTools = session.getActiveToolNames();
       if (
         activeTools.length !== 1 ||
-        activeTools[0] !== "agentbox_exec"
+        activeTools[0] !== execToolName
       ) {
         throw new Error(`Unexpected active tools: ${activeTools}`);
       }
@@ -230,7 +234,7 @@ try {
           ? [
               "The workspace and conversation were restored into a fresh sandbox.",
               "Inspect relevant files before making changes.",
-              "Use only agentbox_exec for workspace operations.",
+              `Use only ${execToolName} for workspace operations.`,
               "You have at most 12 executions.",
               "Run checks relevant to your changes.",
               "Report what changed and the checks you actually observed.",
@@ -240,7 +244,7 @@ try {
           : resumeMode
           ? (
               "The workspace and conversation were restored into a fresh sandbox. " +
-              "Call agentbox_exec exactly once with argv " +
+              `Call ${execToolName} exactly once with argv ` +
               '["sh","-c","echo hello-from-resumed-agent; exit 0"]. ' +
               "Then report the observed stdout and exit code."
             )
@@ -256,7 +260,7 @@ try {
 
                 "Modify only add.c. Do not modify verifier.c or other files.",
                 "Compile add.c with verifier.c using cc and run the tests.",
-                "Use only agentbox_exec. You have at most 12 executions.",
+                `Use only ${execToolName}. You have at most 12 executions.`,
                 "Finish with a brief explanation of your change.",
                 "An independent verifier will evaluate your candidate afterward.",
                 "Minimize tool calls by combining related commands with sh -c.",
@@ -264,7 +268,7 @@ try {
                 "After editing, compile and test in one command using &&.",
             ].join(" ")
             : (
-                'Call agentbox_exec exactly once with argv ' +
+                `Call ${execToolName} exactly once with argv ` +
                 '["sh","-c","echo hello-from-gemini; exit 7"]. ' +
                 "Then report stdout and the exit code."
             ),
@@ -341,8 +345,8 @@ try {
           : repairMode
             ? "Agent finished; candidate awaits independent verification"
             : resumeMode
-              ? "PASS: restored agent executed through AgentBox"
-              : "PASS: Gemini executed through AgentBox",
+              ? "PASS: restored agent executed through Rekiln"
+              : "PASS: Gemini executed through Rekiln",
         );
     } finally {
       clearTimeout(timer);

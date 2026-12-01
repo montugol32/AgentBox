@@ -1,6 +1,6 @@
 import { join } from "node:path";
 
-import { AgentBoxClient } from "./agentbox-client.js";
+import { RekilnClient } from "./rekiln-client.js";
 import { verifyCCandidate, type CVerification } from "./c-candidate-verifier.js";
 import { generateGeminiCandidate, type GeminiCandidate } from "./gemini-candidate.js";
 
@@ -12,7 +12,7 @@ export interface GeminiOutcome {
 }
 
 export async function evaluateGeminiCandidates(
-  client: AgentBoxClient,
+  client: RekilnClient,
   baselineReferencePath: string,
   directory: string,
   options: {

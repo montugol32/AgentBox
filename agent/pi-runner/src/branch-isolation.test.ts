@@ -6,10 +6,10 @@ import test, { type TestContext } from "node:test";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
 
 import type { AgentCheckpoint } from "./agent-checkpoint.js";
-import { AgentBoxClient, type ExecResult } from "./agentbox-client.js";
+import { RekilnClient, type ExecResult } from "./rekiln-client.js";
 import { checkBranchIsolation } from "./branch-isolation.js";
 
-class BranchClient extends AgentBoxClient {
+class BranchClient extends RekilnClient {
   readonly restored: string[] = [];
   readonly removed: string[] = [];
   readonly workspaces = new Map<string, { content: string }>();
@@ -60,7 +60,7 @@ class BranchClient extends AgentBoxClient {
 }
 
 async function fixture(t: TestContext) {
-  const directory = await mkdtemp(join(tmpdir(), "agentbox-branch-test-"));
+  const directory = await mkdtemp(join(tmpdir(), "rekiln-branch-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const sessionsDirectory = join(directory, "sessions");
   const manager = SessionManager.create(directory, sessionsDirectory);

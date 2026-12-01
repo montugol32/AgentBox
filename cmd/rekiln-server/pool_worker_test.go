@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"example.com/agentbox/internal/pool"
+	"github.com/montugol32/rekiln/internal/pool"
 )
 
 // Catch manager/worker method mismatches before production integration.

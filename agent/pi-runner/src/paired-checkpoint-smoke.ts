@@ -10,9 +10,9 @@ import {
 
 import { captureAgentCheckpoint } from "./agent-checkpoint.js";
 import { restoreAgentCheckpoint } from "./agent-restore.js";
-import { AgentBoxClient } from "./agentbox-client.js";
+import { RekilnClient } from "./rekiln-client.js";
 
-const client = new AgentBoxClient();
+const client = new RekilnClient();
 const sandboxIds: string[] = [];
 const failures: unknown[] = [];
 

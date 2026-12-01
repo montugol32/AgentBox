@@ -15,7 +15,7 @@ function validReference() {
     workspaceCheckpointId: "a".repeat(64),
     sourceSandboxId: "b".repeat(64),
     sessionId: "session-123",
-    sessionFile: join(tmpdir(), "agentbox-session.jsonl"),
+    sessionFile: join(tmpdir(), "rekiln-session.jsonl"),
     leafId: "entry-123",
     createdAt: "2026-11-04T10:00:00.000Z",
   };
@@ -104,7 +104,7 @@ test("parser rejects relative session paths and invalid timestamps", () => {
 });
 
 test("loader reads and validates a saved reference", async (t) => {
-  const directory = await mkdtemp(join(tmpdir(), "agentbox-reference-test-"));
+  const directory = await mkdtemp(join(tmpdir(), "rekiln-reference-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
 
   const path = join(directory, "checkpoint.json");

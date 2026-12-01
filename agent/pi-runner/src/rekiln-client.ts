@@ -6,17 +6,17 @@ export interface ExecResult {
   stderr_truncated: boolean;
 }
 
-export class AgentBoxHttpError extends Error {
+export class RekilnHttpError extends Error {
   constructor(
     public readonly status: number,
     message: string,
   ) {
     super(message);
-    this.name = "AgentBoxHttpError";
+    this.name = "RekilnHttpError";
   }
 }
 
-export class AgentBoxClient {
+export class RekilnClient {
   constructor(
     private readonly baseUrl = "http://127.0.0.1:8080",
   ) {}
@@ -42,7 +42,7 @@ export class AgentBoxClient {
 
     if (!expectedStatuses.includes(response.status)) {
       const message = await response.text();
-      throw new AgentBoxHttpError(
+      throw new RekilnHttpError(
         response.status,
         `${method} ${path}: HTTP ${response.status}: ${message.slice(0, 500)}`,
         );

@@ -3,11 +3,11 @@ import { readFile } from "node:fs/promises";
 
 import type { AgentCheckpoint } from "./agent-checkpoint.js";
 import { restoreAgentCheckpoint } from "./agent-restore.js";
-import { AgentBoxClient } from "./agentbox-client.js";
+import { RekilnClient } from "./rekiln-client.js";
 
 // A deterministic smoke check for a checkpoint containing version-1.
 export async function checkBranchIsolation(
-  client: AgentBoxClient,
+  client: RekilnClient,
   checkpoint: AgentCheckpoint,
 ): Promise<void> {
   const originalTranscript = await readFile(checkpoint.sessionFile);

@@ -8,7 +8,7 @@ import urllib.request
 BASE_URL = "http://127.0.0.1:8080"
 
 
-class AgentBoxError(RuntimeError):
+class RekilnError(RuntimeError):
     """The server returned an unexpected HTTP status."""
 
 
@@ -29,7 +29,7 @@ def request(method, path, expected_statuses, body=None):
         payload = response.read()
         if response.status not in expected_statuses:
             message = payload.decode("utf-8", errors="replace")
-            raise AgentBoxError(
+            raise RekilnError(
                 f"{method} {path}: HTTP {response.status}: {message.strip()}"
             )
         # DELETE may return either 204 or an accepted 404 with a text body.

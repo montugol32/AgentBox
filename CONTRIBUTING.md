@@ -1,6 +1,6 @@
-# Contributing to AgentBox
+# Contributing to Rekiln
 
-AgentBox is an experimental local sandbox service for AI agents. Contributions
+Rekiln is an experimental local sandbox service for AI agents. Contributions
 should keep its resource limits, container ownership, cancellation, and cleanup
 behavior explicit. See the [README](README.md) for architecture and limitations.
 
@@ -41,7 +41,7 @@ Model-powered demos require your own locally exported API key and may incur
 provider charges. Generated artifacts remain under the ignored `artifacts/`
 directory; review anything you intend to share.
 
-Run only one AgentBox server per Docker daemon. Existing managed containers
+Run only one Rekiln server per Docker daemon. Existing managed containers
 count toward admission capacity, including stopped containers. Do not delete
 containers or artifacts belonging to someone else to make a demo pass.
 
@@ -71,7 +71,7 @@ For intentional npm dependency updates, include both `package.json` and
 
 ## Reporting bugs
 
-Open a [GitHub issue](https://github.com/montugol32/AgentBox/issues) with:
+Open a [GitHub issue](https://github.com/montugol32/rekiln/issues) with:
 
 - The commit or release, operating system, and relevant tool versions.
 - Minimal reproduction commands and expected versus actual behavior.

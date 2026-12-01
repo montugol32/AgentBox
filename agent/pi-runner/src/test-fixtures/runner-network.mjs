@@ -3,17 +3,17 @@ import { syncBuiltinESMExports } from "node:module";
 import { join } from "node:path";
 
 // Loaded only by runner subprocess tests. All real network access is blocked
-// except requests redirected to the parent's loopback fake AgentBox server.
+// except requests redirected to the parent's loopback fake Rekiln server.
 const originalFetch = globalThis.fetch;
-const pause = process.env.AGENTBOX_TEST_PAUSE;
-const runDirectory = process.env.AGENTBOX_RUN_DIRECTORY;
+const pause = process.env.REKILN_TEST_PAUSE;
+const runDirectory = process.env.REKILN_RUN_DIRECTORY;
 const signals = [];
 const signalWaiters = [];
 export const notify = (message) => {
   const event = { ...message, pid: process.pid, runDirectory };
   if (process.connected) process.send?.(event);
-  if (process.env.AGENTBOX_TEST_EVENT_RELAY === "1") {
-    void originalFetch(new URL("/__test/events", process.env.AGENTBOX_TEST_API_URL), {
+  if (process.env.REKILN_TEST_EVENT_RELAY === "1") {
+    void originalFetch(new URL("/__test/events", process.env.REKILN_TEST_API_URL), {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(event),
     }).then((response) => response.text()).catch((error) => {
       console.error("Test event relay failed:", error);
@@ -62,7 +62,7 @@ fs.rename = async (...args) => {
 const originalMkdtemp = fs.mkdtemp.bind(fs);
 fs.mkdtemp = async (...args) => {
   const result = await originalMkdtemp(...args);
-  if (String(args[0]).includes("agentbox-pi-")) notify({ type: "agent-directory", path: result });
+  if (String(args[0]).includes("rekiln-pi-")) notify({ type: "agent-directory", path: result });
   return result;
 };
 syncBuiltinESMExports();
@@ -71,11 +71,11 @@ let modelRequests = 0;
 globalThis.fetch = (input, init) => {
   const url = new URL(input instanceof Request ? input.url : String(input));
   if (url.origin === "http://127.0.0.1:8080") {
-    const redirected = new URL(url.pathname + url.search, process.env.AGENTBOX_TEST_API_URL);
+    const redirected = new URL(url.pathname + url.search, process.env.REKILN_TEST_API_URL);
     let options = init;
-    if (process.env.AGENTBOX_TEST_EVENT_RELAY === "1") {
+    if (process.env.REKILN_TEST_EVENT_RELAY === "1") {
       const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
-      headers.set("X-AgentBox-Test-Pid", String(process.pid));
+      headers.set("X-Rekiln-Test-Pid", String(process.pid));
       options = { ...init, headers };
     }
     return originalFetch(input instanceof Request ? new Request(redirected, input) : redirected, options);
@@ -88,8 +88,8 @@ globalThis.fetch = (input, init) => {
 
   modelRequests++;
   notify({ type: "model-started" });
-  if (process.env.AGENTBOX_TEST_MODEL_MODE === "hang" ||
-      (process.env.AGENTBOX_TEST_MODEL_MODE === "hang-B" && runDirectory?.endsWith("candidate-B"))) {
+  if (process.env.REKILN_TEST_MODEL_MODE === "hang" ||
+      (process.env.REKILN_TEST_MODEL_MODE === "hang-B" && runDirectory?.endsWith("candidate-B"))) {
     const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
     if (!signal) throw new Error("Model request has no abort signal");
     return new Promise((_resolve, reject) => {
@@ -102,10 +102,10 @@ globalThis.fetch = (input, init) => {
     });
   }
 
-  const resumed = process.env.AGENTBOX_TEST_RUN_MODE === "resume";
+  const resumed = process.env.REKILN_TEST_RUN_MODE === "resume";
   const parts = modelRequests === 1
     ? [{ functionCall: {
-        id: "runner-test-call", name: "agentbox_exec",
+        id: "runner-test-call", name: process.env.REKILN_TEST_LEGACY_TOOL === "1" ? "agentbox_exec" : "rekiln_exec",
         args: { argv: ["sh", "-c", resumed
           ? "echo hello-from-resumed-agent; exit 0"
           : "echo hello-from-gemini; exit 7"] },

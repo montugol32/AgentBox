@@ -81,7 +81,7 @@ func TestRecoverCreated(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			labels := map[string]string{}
 			if tt.owned {
-				labels["agentbox.managed"] = "true"
+				labels["rekiln.managed"] = "true"
 			}
 
 			candidate := container.Summary{

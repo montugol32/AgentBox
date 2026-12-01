@@ -23,7 +23,7 @@ def main():
         sandbox_id = json.loads(body)["id"]
 
         try:
-            source = headers.get("x-agentbox-allocation-source")
+            source = headers.get("x-rekiln-allocation-source")
             check(
                 source in samples,
                 f"missing or invalid allocation source: {source!r}",
@@ -73,7 +73,7 @@ def main():
         "schema_version": 1,
         "recorded_at_utc": datetime.now(timezone.utc).isoformat(),
         "measurement": "allocation_http_round_trip",
-        "classification": "X-AgentBox-Allocation-Source",
+        "classification": "X-Rekiln-Allocation-Source",
         "samples_ms": samples,
         "summary": summary,
     }

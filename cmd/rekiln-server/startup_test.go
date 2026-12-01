@@ -43,9 +43,9 @@ func TestStartupInventoryFailureStopsBeforeWarming(t *testing.T) {
 	}))
 	defer docker.Close()
 	t.Chdir(t.TempDir())
-	t.Setenv("AGENTBOX_MAX_EXECUTIONS", "1")
-	t.Setenv("AGENTBOX_MAX_SANDBOXES", "2")
-	t.Setenv("AGENTBOX_WARM_POOL_SIZE", "1")
+	t.Setenv("REKILN_MAX_EXECUTIONS", "1")
+	t.Setenv("REKILN_MAX_SANDBOXES", "2")
+	t.Setenv("REKILN_WARM_POOL_SIZE", "1")
 	t.Setenv("DOCKER_HOST", "tcp://"+strings.TrimPrefix(docker.URL, "http://"))
 	t.Setenv("DOCKER_API_VERSION", "1.53")
 	t.Setenv("DOCKER_TLS_VERIFY", "")
@@ -60,7 +60,7 @@ func TestStartupInventoryFailureStopsBeforeWarming(t *testing.T) {
 
 // Run in a separate process so the signal cannot interrupt the parent test suite.
 func TestStartupSignalHelper(t *testing.T) {
-	if os.Getenv("AGENTBOX_TEST_STARTUP_SIGNAL") != "1" {
+	if os.Getenv("REKILN_TEST_STARTUP_SIGNAL") != "1" {
 		t.Skip("subprocess helper")
 	}
 	if err := run(); !errors.Is(err, context.Canceled) {
@@ -107,10 +107,10 @@ func TestStartupSignalCleansPartiallyWarmedPool(t *testing.T) {
 		case req.Method == http.MethodGet && strings.HasSuffix(req.URL.Path, "/containers/"+firstID+"/json"):
 			encode(map[string]any{
 				"Id":     firstID,
-				"Config": map[string]any{"Labels": map[string]string{"agentbox.managed": "true"}},
+				"Config": map[string]any{"Labels": map[string]string{"rekiln.managed": "true"}},
 				"State":  map[string]any{"Status": "running", "Running": true},
 			})
-		case req.Method == http.MethodGet && strings.Contains(req.URL.Path, "/containers/agentbox-") && strings.HasSuffix(req.URL.Path, "/json"):
+		case req.Method == http.MethodGet && strings.Contains(req.URL.Path, "/containers/rekiln-") && strings.HasSuffix(req.URL.Path, "/json"):
 			// Cancellation can lose a creation response. The runtime reconciles
 			// its generated name using a fresh cleanup context.
 			http.NotFound(w, req)
@@ -133,10 +133,10 @@ func TestStartupSignalCleansPartiallyWarmedPool(t *testing.T) {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, executable, "-test.run=^TestStartupSignalHelper$")
 	cmd.Env = append(os.Environ(),
-		"AGENTBOX_TEST_STARTUP_SIGNAL=1",
-		"AGENTBOX_MAX_EXECUTIONS=2",
-		"AGENTBOX_WARM_POOL_SIZE=2",
-		"AGENTBOX_MAX_SANDBOXES=2",
+		"REKILN_TEST_STARTUP_SIGNAL=1",
+		"REKILN_MAX_EXECUTIONS=2",
+		"REKILN_WARM_POOL_SIZE=2",
+		"REKILN_MAX_SANDBOXES=2",
 		"DOCKER_HOST=tcp://"+strings.TrimPrefix(server.URL, "http://"),
 		"DOCKER_API_VERSION=1.53",
 		"DOCKER_TLS_VERIFY=",

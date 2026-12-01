@@ -8,8 +8,8 @@ import (
 	"net/http"
 	"time"
 
-	"example.com/agentbox/internal/admission"
-	dockerruntime "example.com/agentbox/internal/runtime/docker"
+	"github.com/montugol32/rekiln/internal/admission"
+	dockerruntime "github.com/montugol32/rekiln/internal/runtime/docker"
 )
 
 type readyAcquirer interface {
@@ -117,6 +117,7 @@ func registerSandboxRoutesWithPool(
 			source = "warm"
 		}
 
+		w.Header().Set("X-Rekiln-Allocation-Source", source)
 		w.Header().Set("X-AgentBox-Allocation-Source", source)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)

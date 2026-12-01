@@ -4,7 +4,7 @@
 
 Commands assume the repository root unless a different working directory is shown.
 
-## Use AgentBox from your application
+## Use Rekiln from your application
 
 Build the sandbox image and start the server using the
 [local setup guide](operations.md#run-locally).

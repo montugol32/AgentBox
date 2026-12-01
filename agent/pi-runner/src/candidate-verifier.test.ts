@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { AgentBoxClient, type ExecResult } from "./agentbox-client.js";
+import { RekilnClient, type ExecResult } from "./rekiln-client.js";
 import { verifyWorkspaceCandidate } from "./candidate-verifier.js";
 
 const checkpointId = "a".repeat(64);
 const sandboxId = "b".repeat(64);
 
-class VerifierClient extends AgentBoxClient {
+class VerifierClient extends RekilnClient {
   readonly calls: string[] = [];
   restoreError?: Error;
   executeError?: Error;

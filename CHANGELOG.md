@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Changed
+
+- Rename AgentBox to Rekiln, with the tagline "Recoverable workspaces for AI agents."
+- Rename the server command, Go module, TypeScript client, execution tool,
+  sandbox image tag, and primary environment variables to Rekiln names.
+- Preserve legacy configuration, container ownership, allocation headers, and
+  restored conversation tool contracts during migration. See
+  [the migration guide](docs/migration.md).
+
 ## 0.1.0 — 2026-11-28
 
 ### Added

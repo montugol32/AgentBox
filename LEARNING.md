@@ -1,4 +1,4 @@
-# Learning AgentBox
+# Learning Rekiln
 
 ## Starting point
 
@@ -30,7 +30,7 @@ Keep a short engineering journal after each session:
 | 2. Container lifecycle | Create, inspect, and delete a sandbox through the service | Images versus containers, Docker API, ownership and cleanup | Lifecycle demo and failed-operation behavior |
 | 3. Command execution | Execute a command and return stdout, stderr, and exit status | Argument vectors, streams, contexts, deadlines, cancellation | Successful command, nonzero exit, timeout, cleanup |
 | 4. Bounded execution | Resource limits and default-disabled sandbox networking | CPU, memory, PIDs, filesystem boundaries, threat model | Checks that configured limits actually take effect |
-| 5. Agent integration | An agent fixes a small broken repository using AgentBox APIs | Tool contracts, orchestration versus execution, reproducible demos | Patch, test results, and execution log |
+| 5. Agent integration | An agent fixes a small broken repository using Rekiln APIs | Tool contracts, orchestration versus execution, reproducible demos | Patch, test results, and execution log |
 | 6. Scheduling and measurement | Bounded queue, concurrency limits, clean warm pool | Goroutines, synchronization, backpressure, latency measurement | Cold/warm benchmarks with method and limitations |
 | 7. Recovery and checkpoints | Restore a workspace and recover metadata after restart | Persistence, consistency boundaries, state transitions | Restore and restart demonstrations |
 | 8. Branching and verification | Compare independent candidate fixes | Isolation, deterministic verification, artifact provenance | Reproducible comparison and validated result |
@@ -51,10 +51,10 @@ Create these files yourself:
 
 ```text
 go.mod
-cmd/agentbox-server/main.go
+cmd/rekiln-server/main.go
 ```
 
-Use a local learning module path such as `example.com/agentbox`. From the project root, `go run ./cmd/agentbox-server` should start a server listening on `127.0.0.1:8080`.
+Use a local learning module path such as `github.com/montugol32/rekiln`. From the project root, `go run ./cmd/rekiln-server` should start a server listening on `127.0.0.1:8080`.
 
 Required behavior:
 
@@ -67,12 +67,12 @@ Use the Go standard library. Keep it in one source file for now. Use a struct fo
 
 Suggested steps:
 
-1. Initialize the module with `go mod init example.com/agentbox`.
+1. Initialize the module with `go mod init github.com/montugol32/rekiln`.
 2. Write a minimal `package main` and `func main()`.
 3. Add a handler and register it on an HTTP request multiplexer.
 4. Implement the path and method behavior above.
 5. Start the server and handle its returned error.
-6. Format your code with `gofmt -w cmd/agentbox-server/main.go`.
+6. Format your code with `gofmt -w cmd/rekiln-server/main.go`.
 
 Useful names to investigate: `http.NewServeMux`, `http.HandleFunc` (or the mux's `HandleFunc` method), `http.ListenAndServe`, `http.ResponseWriter`, `*http.Request`, and `json.NewEncoder`. Choose one mux and register the handler on that mux.
 
@@ -133,7 +133,7 @@ wait for:
 
 Keep cleanup in mind: `log.Fatal` and `os.Exit` skip deferred functions. One possible structure is a `run() error` function that owns startup, shutdown, and deferred cleanup; main logs a returned error and exits nonzero. You can use that structure if it makes the flow clearer.
 
-For manual checks, build a binary with `go build -o /tmp/agentbox-learning ./cmd/agentbox-server` and run `/tmp/agentbox-learning`. Using the binary makes signals and exit codes easier to observe than using `go run`.
+For manual checks, build a binary with `go build -o /tmp/rekiln-learning ./cmd/rekiln-server` and run `/tmp/rekiln-learning`. Using the binary makes signals and exit codes easier to observe than using `go run`.
 
 Acceptance checks:
 

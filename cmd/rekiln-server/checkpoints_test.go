@@ -12,8 +12,8 @@ import (
 	"testing"
 	"time"
 
-	"example.com/agentbox/internal/checkpoint"
-	dockerruntime "example.com/agentbox/internal/runtime/docker"
+	"github.com/montugol32/rekiln/internal/checkpoint"
+	dockerruntime "github.com/montugol32/rekiln/internal/runtime/docker"
 )
 
 type checkpointExporterFunc func(context.Context, string) ([]byte, error)

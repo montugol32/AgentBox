@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	dockerruntime "example.com/agentbox/internal/runtime/docker"
+	dockerruntime "github.com/montugol32/rekiln/internal/runtime/docker"
 )
 
 type executeRequest struct {

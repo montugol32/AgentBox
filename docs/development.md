@@ -72,7 +72,7 @@ npm run test:shutdown
 ```
 
 The subprocess tests execute the real runner and Pi SDK against a loopback
-fake AgentBox API and simulated model streams. Test-only preload code blocks
+fake Rekiln API and simulated model streams. Test-only preload code blocks
 external network requests. No Docker daemon or Gemini key is needed.
 
 Cases cover cancellation before/during allocation, paired restore, active

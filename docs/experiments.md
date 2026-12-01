@@ -13,7 +13,7 @@ and real Docker containers without calling Gemini.
 Start the server with one execution slot:
 
 ```bash
-AGENTBOX_MAX_EXECUTIONS=1 go run ./cmd/agentbox-server
+REKILN_MAX_EXECUTIONS=1 go run ./cmd/rekiln-server
 ```
 
 In another terminal, run:
@@ -25,7 +25,7 @@ python3 examples/concurrency_demo.py
 Stop the server, restart it with two execution slots, and run the demo again:
 
 ```bash
-AGENTBOX_MAX_EXECUTIONS=2 go run ./cmd/agentbox-server
+REKILN_MAX_EXECUTIONS=2 go run ./cmd/rekiln-server
 ```
 
 The demo submits one command to each of two sandboxes concurrently. Each
@@ -65,8 +65,8 @@ With the server running, execute:
 python3 examples/allocation_benchmark.py
 ```
 
-For a cold baseline, start the server with `AGENTBOX_WARM_POOL_SIZE=0`.
-Restart it with `AGENTBOX_WARM_POOL_SIZE=2` and repeat the benchmark to
+For a cold baseline, start the server with `REKILN_WARM_POOL_SIZE=0`.
+Restart it with `REKILN_WARM_POOL_SIZE=2` and repeat the benchmark to
 observe warm hits and cold fallbacks.
 
 Each run makes ten sequential allocation requests. Timing covers the

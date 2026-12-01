@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"example.com/agentbox/internal/admission"
+	"github.com/montugol32/rekiln/internal/admission"
 )
 
 type poolRefiller interface {

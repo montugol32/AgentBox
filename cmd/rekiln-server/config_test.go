@@ -7,7 +7,8 @@ import (
 )
 
 func TestLoadExecutionLimit(t *testing.T) {
-	const key = "AGENTBOX_MAX_EXECUTIONS"
+	clearLegacySettings(t)
+	const key = "REKILN_MAX_EXECUTIONS"
 	tests := []struct {
 		name    string
 		value   string
@@ -53,7 +54,8 @@ func TestLoadExecutionLimit(t *testing.T) {
 }
 
 func TestLoadSandboxLimit(t *testing.T) {
-	const key = "AGENTBOX_MAX_SANDBOXES"
+	clearLegacySettings(t)
+	const key = "REKILN_MAX_SANDBOXES"
 	tests := []struct {
 		name    string
 		value   string
@@ -97,6 +99,7 @@ func TestLoadSandboxLimit(t *testing.T) {
 }
 
 func TestRunRejectsInvalidSandboxCapacityBeforeInitialization(t *testing.T) {
+	clearLegacySettings(t)
 	tests := []struct {
 		name      string
 		limit     string
@@ -105,20 +108,20 @@ func TestRunRejectsInvalidSandboxCapacityBeforeInitialization(t *testing.T) {
 		wantError string
 	}{
 		{name: "invalid limit", limit: "0", warm: "0",
-			wantError: "AGENTBOX_MAX_SANDBOXES must be a positive integer"},
+			wantError: "REKILN_MAX_SANDBOXES must be a positive integer"},
 		{name: "warm pool exceeds explicit limit", limit: "1", warm: "2",
-			wantError: "AGENTBOX_WARM_POOL_SIZE (2) must not exceed AGENTBOX_MAX_SANDBOXES (1)"},
+			wantError: "REKILN_WARM_POOL_SIZE (2) must not exceed REKILN_MAX_SANDBOXES (1)"},
 		{name: "warm pool exceeds default limit", unset: true, warm: "11",
-			wantError: "AGENTBOX_WARM_POOL_SIZE (11) must not exceed AGENTBOX_MAX_SANDBOXES (10)"},
+			wantError: "REKILN_WARM_POOL_SIZE (11) must not exceed REKILN_MAX_SANDBOXES (10)"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Chdir(t.TempDir())
-			t.Setenv("AGENTBOX_MAX_EXECUTIONS", "2")
-			t.Setenv("AGENTBOX_WARM_POOL_SIZE", tt.warm)
-			t.Setenv("AGENTBOX_MAX_SANDBOXES", tt.limit)
+			t.Setenv("REKILN_MAX_EXECUTIONS", "2")
+			t.Setenv("REKILN_WARM_POOL_SIZE", tt.warm)
+			t.Setenv("REKILN_MAX_SANDBOXES", tt.limit)
 			if tt.unset {
-				if err := os.Unsetenv("AGENTBOX_MAX_SANDBOXES"); err != nil {
+				if err := os.Unsetenv("REKILN_MAX_SANDBOXES"); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -129,6 +132,46 @@ func TestRunRejectsInvalidSandboxCapacityBeforeInitialization(t *testing.T) {
 			}
 			if _, err := os.Stat("artifacts"); !os.IsNotExist(err) {
 				t.Fatalf("configuration rejection initialized artifacts: stat error = %v", err)
+			}
+		})
+	}
+}
+
+func clearLegacySettings(t *testing.T) {
+	t.Helper()
+	for _, key := range []string{"AGENTBOX_MAX_EXECUTIONS", "AGENTBOX_MAX_SANDBOXES", "AGENTBOX_WARM_POOL_SIZE"} {
+		t.Setenv(key, "")
+		if err := os.Unsetenv(key); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestSettingRenameCompatibility(t *testing.T) {
+	for _, setting := range []struct {
+		key  string
+		load func() (int, error)
+	}{
+		{"MAX_EXECUTIONS", loadExecutionLimit},
+		{"MAX_SANDBOXES", loadSandboxLimit},
+		{"WARM_POOL_SIZE", loadWarmPoolSize},
+	} {
+		t.Run(setting.key, func(t *testing.T) {
+			t.Setenv("AGENTBOX_"+setting.key, "1")
+			t.Setenv("REKILN_"+setting.key, "")
+			if err := os.Unsetenv("REKILN_" + setting.key); err != nil {
+				t.Fatal(err)
+			}
+			if got, err := setting.load(); got != 1 || err != nil {
+				t.Fatalf("legacy fallback = %d, %v", got, err)
+			}
+			t.Setenv("REKILN_"+setting.key, "2")
+			if got, err := setting.load(); got != 2 || err != nil {
+				t.Fatalf("modern setting precedence = %d, %v", got, err)
+			}
+			t.Setenv("REKILN_"+setting.key, "")
+			if _, err := setting.load(); err == nil {
+				t.Fatal("empty modern setting incorrectly fell back to legacy")
 			}
 		})
 	}

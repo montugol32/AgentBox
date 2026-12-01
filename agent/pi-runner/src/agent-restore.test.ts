@@ -8,9 +8,9 @@ import { SessionManager } from "@earendil-works/pi-coding-agent";
 
 import type { AgentCheckpoint } from "./agent-checkpoint.js";
 import { restoreAgentCheckpoint } from "./agent-restore.js";
-import { AgentBoxClient } from "./agentbox-client.js";
+import { RekilnClient } from "./rekiln-client.js";
 
-class RestoreClient extends AgentBoxClient {
+class RestoreClient extends RekilnClient {
   readonly calls: string[] = [];
   restoreError?: Error;
 
@@ -24,7 +24,7 @@ class RestoreClient extends AgentBoxClient {
 }
 
 async function fixture(t: TestContext) {
-  const directory = await mkdtemp(join(tmpdir(), "agentbox-restore-test-"));
+  const directory = await mkdtemp(join(tmpdir(), "rekiln-restore-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
 
   const manager = SessionManager.create(directory, join(directory, "sessions"));

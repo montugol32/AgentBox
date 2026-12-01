@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rename, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { AgentBoxClient } from "./agentbox-client.js";
+import { RekilnClient } from "./rekiln-client.js";
 import { verifyCCandidate, type CVerification } from "./c-candidate-verifier.js";
 import { TRUSTED_VERIFIER } from "./c-repair-fixture.js";
 import { loadAgentCheckpoint } from "./checkpoint-reference.js";
@@ -21,7 +21,7 @@ if (!process.env.GEMINI_API_KEY) {
 
 const baselineReferencePath = resolve(args[0]);
 const baseline = await loadAgentCheckpoint(baselineReferencePath);
-const client = new AgentBoxClient();
+const client = new RekilnClient();
 
 const artifacts = fileURLToPath(new URL("../../../artifacts/", import.meta.url));
 await mkdir(artifacts, { recursive: true });

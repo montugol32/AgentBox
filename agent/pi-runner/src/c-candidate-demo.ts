@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
 
 import type { AgentCheckpoint } from "./agent-checkpoint.js";
-import { AgentBoxClient } from "./agentbox-client.js";
+import { RekilnClient } from "./rekiln-client.js";
 import { runCRepairExperiment } from "./c-candidate-experiment.js";
 import { verifyCCandidate } from "./c-candidate-verifier.js";
 import {
@@ -20,7 +20,7 @@ await mkdir(artifacts, { recursive: true });
 const directory = await mkdtemp(join(artifacts, "c-repair-experiment-"));
 console.log("C repair artifacts:", directory);
 const manager = SessionManager.create(directory, join(directory, "sessions"));
-const client = new AgentBoxClient();
+const client = new RekilnClient();
 const baselineSandbox = await client.create();
 console.log("Broken baseline sandbox:", baselineSandbox);
 let baseline: AgentCheckpoint | undefined;

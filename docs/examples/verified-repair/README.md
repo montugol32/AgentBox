@@ -1,6 +1,6 @@
 # Verified repair example
 
-This example records a completed AgentBox repair experiment from a fresh-clone
+This example records a completed Rekiln repair experiment from a fresh-clone
 onboarding run. Candidates were **scripted**; the run made no model requests.
 The baseline and each saved candidate were compiled and tested in separate
 fresh verification containers using the same host-controlled harness.
@@ -75,6 +75,6 @@ With a C compiler installed, run this from the repository root:
 Expected output is `PASS: 10 cases`. This optional host check verifies the saved
 source and harness; the original experiment results came from fresh containers.
 
-C keeps this example small. AgentBox executes command argument arrays inside
+C keeps this example small. Rekiln executes command argument arrays inside
 its sandbox image; other workloads use images with their required toolchains.
 See [language support](../../operations.md#runtime-images-and-language-support).

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { AgentBoxClient, type ExecResult } from "./agentbox-client.js";
+import { RekilnClient, type ExecResult } from "./rekiln-client.js";
 import { verifyCCandidate } from "./c-candidate-verifier.js";
 import { EXPECTED_TEST_OUTPUT, TRUSTED_VERIFIER } from "./c-repair-fixture.js";
 
@@ -10,7 +10,7 @@ const success = (): ExecResult => ({
   stdout: "", stderr: "", exit_code: 0, stdout_truncated: false, stderr_truncated: false,
 });
 
-class CVerifierClient extends AgentBoxClient {
+class CVerifierClient extends RekilnClient {
   readonly calls: string[] = [];
   install = success();
   compile = success();
@@ -30,12 +30,12 @@ class CVerifierClient extends AgentBoxClient {
     const stage = argv[0] === "sh" ? "install" : argv[0] === "cc" ? "compile" : "tests";
     this.calls.push(stage);
     if (stage === "install") {
-      assert.deepEqual(argv, ["sh", "-c", `printf '%s' "$1" > /tmp/agentbox-verifier.c`, "install-verifier", TRUSTED_VERIFIER]);
+      assert.deepEqual(argv, ["sh", "-c", `printf '%s' "$1" > /tmp/rekiln-verifier.c`, "install-verifier", TRUSTED_VERIFIER]);
     } else if (stage === "compile") {
       assert.deepEqual(argv, ["cc", "-std=c11", "-Wall", "-Wextra", "-Werror",
-        "/workspace/add.c", "/tmp/agentbox-verifier.c", "-o", "/tmp/agentbox-check"]);
+        "/workspace/add.c", "/tmp/rekiln-verifier.c", "-o", "/tmp/rekiln-check"]);
     } else {
-      assert.deepEqual(argv, ["/tmp/agentbox-check"]);
+      assert.deepEqual(argv, ["/tmp/rekiln-check"]);
     }
     if (this.failureStage === stage) throw this.failure;
     return this[stage];

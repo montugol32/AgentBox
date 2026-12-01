@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 
 import type { AgentCheckpoint } from "./agent-checkpoint.js";
 import { restoreAgentCheckpoint } from "./agent-restore.js";
-import { AgentBoxClient } from "./agentbox-client.js";
+import { RekilnClient } from "./rekiln-client.js";
 import { verifyCCandidate, type CVerification } from "./c-candidate-verifier.js";
 
 export interface CSourceCandidate {
@@ -28,7 +28,7 @@ export interface CRepairExperiment {
 }
 
 export async function runCRepairExperiment(
-  client: AgentBoxClient,
+  client: RekilnClient,
   baseline: AgentCheckpoint,
   candidates: readonly CSourceCandidate[],
 ): Promise<CRepairExperiment> {

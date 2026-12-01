@@ -5,13 +5,13 @@ import { join } from "node:path";
 import test, { type TestContext } from "node:test";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
 import type { AgentCheckpoint } from "./agent-checkpoint.js";
-import { AgentBoxClient, type ExecResult } from "./agentbox-client.js";
+import { RekilnClient, type ExecResult } from "./rekiln-client.js";
 import { runCandidateExperiment } from "./candidate-experiment.js";
 
 const baselineId = "b".repeat(64);
 const candidates = [{ name: "A", content: "version-2" }, { name: "B", content: "version-3" }];
 
-class ExperimentClient extends AgentBoxClient {
+class ExperimentClient extends RekilnClient {
   readonly snapshots = new Map([[baselineId, "version-1\n"]]);
   readonly active = new Map<string, { content: string; source: string }>();
   readonly restored: Array<{ checkpoint: string; id: string }> = [];
@@ -75,7 +75,7 @@ class ExperimentClient extends AgentBoxClient {
 }
 
 async function fixture(t: TestContext) {
-  const directory = await mkdtemp(join(tmpdir(), "agentbox-experiment-test-"));
+  const directory = await mkdtemp(join(tmpdir(), "rekiln-experiment-test-"));
   t.after(() => rm(directory, { recursive: true, force: true }));
   const manager = SessionManager.create(directory, join(directory, "sessions"));
   const leafId = manager.appendMessage({ role: "user", content: "Baseline observation.", timestamp: Date.now() });

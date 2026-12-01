@@ -2,7 +2,7 @@
 
 ## Project scope
 
-AgentBox is an experimental service for trusted local development. Security
+Rekiln is an experimental service for trusted local development. Security
 fixes are developed on `main`; there is no published maintenance schedule for
 older versions. Review the README's [current limitations](README.md#current-limitations)
 before using the project.
@@ -15,7 +15,7 @@ designing the additional access controls and isolation that deployment needs.
 
 - Containers run as a non-root user with no network, dropped capabilities,
   no-new-privileges, and resource limits. They still share the Docker host's
-  kernel. AgentBox is not a hardened service for hostile multi-tenant workloads.
+  kernel. Rekiln is not a hardened service for hostile multi-tenant workloads.
 - Execution and container limits serve different purposes. Container admission
   assumes one server per daemon; it is not coordinated with other creators.
 - Workspace checkpoints are validated file archives, not process snapshots.
@@ -37,7 +37,7 @@ designing the additional access controls and isolation that deployment needs.
 Do not publish credentials, exploit instructions, or sensitive artifacts in a
 public issue or pull request.
 
-If the repository's [Security advisories page](https://github.com/montugol32/AgentBox/security/advisories)
+If the repository's [Security advisories page](https://github.com/montugol32/rekiln/security/advisories)
 offers **Report a vulnerability**, use that private reporting form. This policy
 does not imply that private reporting has already been enabled.
 
@@ -45,7 +45,7 @@ If the private form is unavailable, open a public issue titled
 **Request private security contact**, without vulnerability details, affected
 private data, or a proof of concept. Wait for the maintainer to establish a
 private channel before sending those details. Ordinary bugs can use the normal
-[issue tracker](https://github.com/montugol32/AgentBox/issues).
+[issue tracker](https://github.com/montugol32/rekiln/issues).
 
 Once a private channel is established, include the affected commit or version,
 environment, impact, and a minimal reproduction using synthetic data. Redact
